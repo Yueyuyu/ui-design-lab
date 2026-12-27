@@ -77,6 +77,23 @@ test("方案库以统一 16:10 动图/参考画框展示全部 5 条方案、官
   await expect(page.locator("[data-recipe-id]")).toHaveCount(1);
   await page.getByRole("button", { name: "清除方案搜索" }).click();
   await expect(page.locator("[data-recipe-id]")).toHaveCount(5);
+
+  // 验证站内导入本机动图、全屏灯箱放大并清理还原现场
+  const png1x1 = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+    "base64"
+  );
+  await travelCard.locator('input[type="file"]').setInputFiles({
+    name: "preview.png",
+    mimeType: "image/png",
+    buffer: png1x1
+  });
+  await expect(travelCard.locator(".recipe-frame")).toHaveAttribute("data-kind", "media");
+  await travelCard.getByRole("button", { name: /放大查看/ }).click();
+  await expect(page.getByRole("dialog", { name: /大图预览/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /大图预览/ })).toHaveCount(0);
+  await page.evaluate(() => fetch("/__recipe-media__/travel-language-switcher", { method: "DELETE" }));
 });
 
 test("表达词典支持大白话反查、词袋拼装复制与方案抽屉双向跳转", async ({ page }) => {

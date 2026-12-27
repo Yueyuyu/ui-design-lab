@@ -27,8 +27,8 @@
    - `source`（清晰标注作者、Handle、平台、原帖链接、摘录、收录日期与版权边界）
    - 可选 `resources`（登记官方在线体验、免费源码、免费 Skill 或关联产品状态）
    - `relatedTerms`（关联到 `src/glossary/terms.json` 的高频词 ID）
-2. **本机动图框（推荐，30 秒入库）**：
-   - 将原帖录屏或动图命名为 `<id>.mp4` / `.webm` / `.gif` / `.png` 放进本机忽略目录 `.local-cache/recipe-media/`，运行 `npm run dev` 后画廊自动将其渲染为 `16:10` 无声循环动图框，且绝不提交至公开 Git 仓库。
+2. **本机动图框（推荐，10 秒入库）**：
+   - 在 `npm run dev` 打开 `#/recipes` 后，直接把录屏或动图（支持 macOS `Cmd+Shift+5` 录出的 `.mov`，以及 `.mp4` / `.webm` / `.gif` / `.png`）**拖拽到对应卡片框上**或点击「拖入或选择动图」，即自动保存到本机忽略目录 `.local-cache/recipe-media/` 并立刻以 `16:10` 无声循环动图框播放（支持双击/按钮全屏放大），且绝不提交至公开 Git 仓库。
    - 若为本项目原创动图/定稿资产，可放在 `design-recipes/<id>/assets/` 并在 `recipe.json` 声明 `media` 或 `previewAsset`。
 3. **可选 `Demo.jsx`**：仅在真正需要长期维护的高质量原创交互样本时提供，不要求为外部灵感强行手搓简化复刻。
 

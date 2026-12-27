@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowsOutSimple,
   ArrowUpRight,
   BookOpenText,
   Code,
@@ -8,6 +9,7 @@ import {
   Pause,
   Play,
   Sparkle,
+  UploadSimple,
   WarningCircle,
   X
 } from "@phosphor-icons/react";
@@ -32,6 +34,8 @@ const RESOURCE_KIND_LABELS = {
   product: "关联产品"
 };
 
+const ACCEPT_MEDIA = ".mp4,.webm,.mov,.gif,.webp,.png,.jpg,.jpeg";
+
 const demoComponentCache = new Map();
 
 function getLazyDemo(recipe) {
@@ -45,26 +49,45 @@ function getLazyDemo(recipe) {
 function useLocalRecipeMedia() {
   const [mediaMap, setMediaMap] = useState({});
 
-  useEffect(() => {
-    if (!import.meta.env.DEV) return undefined;
-    let active = true;
+  const refresh = useCallback(() => {
+    if (!import.meta.env.DEV) return;
     fetch("/__recipe-media__/index.json")
       .then((response) => (response.ok ? response.json() : {}))
       .then((data) => {
-        if (active && data && typeof data === "object") {
+        if (data && typeof data === "object") {
           setMediaMap(data);
         }
       })
       .catch(() => {});
-    return () => {
-      active = false;
-    };
   }, []);
 
-  return mediaMap;
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const uploadMedia = useCallback(async (recipeId, file) => {
+    const extMatch = /\.(mp4|webm|mov|gif|webp|png|jpg|jpeg)$/i.exec(file.name);
+    if (!extMatch) {
+      throw new Error("仅支持 mp4 / webm / mov / gif / webp / png / jpg 格式");
+    }
+    const ext = extMatch[0].toLowerCase();
+    const response = await fetch(`/__recipe-media__/${encodeURIComponent(`${recipeId}${ext}`)}`, {
+      method: "PUT",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file
+    });
+    if (!response.ok) {
+      throw new Error("写入本机动图失败");
+    }
+    const entry = await response.json();
+    setMediaMap((prev) => ({ ...prev, [recipeId]: entry }));
+    return entry;
+  }, []);
+
+  return { mediaMap, uploadMedia };
 }
 
-function LoopVideoFrame({ src, playing, title }) {
+function LoopVideoFrame({ src, playing, title, className = "recipe-media-fill" }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -80,7 +103,7 @@ function LoopVideoFrame({ src, playing, title }) {
   return (
     <video
       ref={videoRef}
-      className="recipe-media-fill"
+      className={className}
       src={src}
       autoPlay={playing}
       loop
@@ -100,8 +123,8 @@ function pickPrimaryAction(recipe) {
   return null;
 }
 
-function pickFrameBadge(recipe, hasVideo, hasStatic) {
-  if (hasVideo) return { text: "动图循环", tone: "live" };
+function pickFrameBadge(recipe, hasMedia, isVideo, hasStatic) {
+  if (hasMedia) return { text: isVideo ? "动图循环" : "本机画面", tone: "live" };
   if (recipe.resources?.some((item) => item.kind === "live-demo")) {
     return { text: "有官方体验 & 免费源码", tone: "live" };
   }
@@ -111,27 +134,66 @@ function pickFrameBadge(recipe, hasVideo, hasStatic) {
   if (hasStatic) {
     return { text: recipeStatusLabels[recipe.status] ?? "已定稿", tone: "accent" };
   }
-  return { text: "视频参考 · 可放本机录屏", tone: "neutral" };
+  return { text: "拖入动图/录屏即可播放", tone: "neutral" };
 }
 
-function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
+function RecipeTile({ recipe, localMedia, onUploadMedia, onOpenDetail, onOpenLightbox, onNotify }) {
   const LazyDemo = getLazyDemo(recipe);
   const agentPrompt = useMemo(() => buildRecipeAgentPrompt(recipe), [recipe]);
   const media = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
   const [playing, setPlaying] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
 
   const isVideo = media?.kind === "video";
   const hasMedia = Boolean(media);
   const hasStatic = !hasMedia && !LazyDemo && Boolean(recipe.previewUrl);
-  const badge = pickFrameBadge(recipe, isVideo, hasStatic);
+  const badge = pickFrameBadge(recipe, hasMedia, isVideo, hasStatic);
   const primaryAction = pickPrimaryAction(recipe);
+
+  const handleFile = async (file) => {
+    if (!file || !import.meta.env.DEV) return;
+    try {
+      await onUploadMedia(recipe.id, file);
+      setPlaying(true);
+      onNotify?.(`已导入「${recipe.title}」本机动图`);
+    } catch (error) {
+      onNotify?.(error.message || "导入失败");
+    }
+  };
 
   return (
     <article className="recipe-tile" data-recipe-id={recipe.id} id={`recipe-${recipe.id}`}>
-      <div className="recipe-frame" data-kind={hasMedia ? "media" : LazyDemo ? "demo" : hasStatic ? "static" : "editorial"}>
+      <div
+        className={`recipe-frame ${dragging ? "is-dragging" : ""}`}
+        data-kind={hasMedia ? "media" : LazyDemo ? "demo" : hasStatic ? "static" : "editorial"}
+        onDragOver={(event) => {
+          if (!import.meta.env.DEV) return;
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          if (!import.meta.env.DEV) return;
+          event.preventDefault();
+          setDragging(false);
+          handleFile(event.dataTransfer.files?.[0]);
+        }}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPT_MEDIA}
+          hidden
+          onChange={(event) => {
+            handleFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+
         <div className="recipe-frame__hud">
           <span className="recipe-frame__pill" data-tone={badge.tone}>
-            {isVideo ? (
+            {hasMedia ? (
               <FilmStrip size={13} weight="fill" aria-hidden="true" />
             ) : (
               <Sparkle size={13} weight="fill" aria-hidden="true" />
@@ -153,9 +215,39 @@ function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
                 type="button"
                 className="recipe-hud-icon"
                 aria-label={playing ? `暂停 ${recipe.title} 动图` : `播放 ${recipe.title} 动图`}
+                title={playing ? "暂停动图" : "播放动图"}
                 onClick={() => setPlaying((value) => !value)}
               >
                 {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+              </button>
+            )}
+
+            {(hasMedia || hasStatic) && (
+              <button
+                type="button"
+                className="recipe-hud-icon"
+                aria-label={`放大查看 ${recipe.title}`}
+                title="放大查看"
+                onClick={() =>
+                  onOpenLightbox({
+                    recipe,
+                    media: hasMedia ? media : { url: recipe.previewUrl, kind: "image" }
+                  })
+                }
+              >
+                <ArrowsOutSimple size={14} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+
+            {import.meta.env.DEV && !hasStatic && (
+              <button
+                type="button"
+                className="recipe-hud-icon"
+                aria-label={`导入或替换 ${recipe.title} 动图`}
+                title="导入/替换本地动图 (.mp4/.webm/.mov/.gif/.png)"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadSimple size={14} weight="bold" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -163,11 +255,16 @@ function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
 
         <div className="recipe-frame__body">
           {hasMedia ? (
-            isVideo ? (
-              <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} />
-            ) : (
-              <img className="recipe-media-fill" src={media.url} alt={`${recipe.title} 动图预览`} loading="lazy" />
-            )
+            <div
+              className="recipe-media-stage"
+              onDoubleClick={() => onOpenLightbox({ recipe, media })}
+            >
+              {isVideo ? (
+                <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} />
+              ) : (
+                <img className="recipe-media-fill" src={media.url} alt={`${recipe.title} 动图预览`} loading="lazy" />
+              )}
+            </div>
           ) : LazyDemo ? (
             <div className="recipe-frame__demo-slot">
               <LoadBoundary>
@@ -206,13 +303,31 @@ function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
                     <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
                   </a>
                 ) : null}
-                <span className="recipe-editorial__drop">
-                  本机放 <code>{recipe.id}.mp4</code> 自动循环播放
-                </span>
+                {import.meta.env.DEV ? (
+                  <button
+                    type="button"
+                    className="recipe-upload-trigger"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <UploadSimple size={14} weight="bold" aria-hidden="true" />
+                    <span>拖入或选择动图</span>
+                  </button>
+                ) : (
+                  <span className="recipe-editorial__drop">
+                    本机放 <code>{recipe.id}.mp4</code> 自动循环播放
+                  </span>
+                )}
               </div>
             </div>
           )}
         </div>
+
+        {dragging && (
+          <div className="recipe-drop-overlay" aria-hidden="true">
+            <UploadSimple size={28} weight="bold" />
+            <span>松开即导入「{recipe.title}」动图框</span>
+          </div>
+        )}
       </div>
 
       <footer className="recipe-tile__bar">
@@ -252,6 +367,83 @@ function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
         </div>
       </footer>
     </article>
+  );
+}
+
+function RecipeLightbox({ state, onClose, onOpenDetail, onNotify }) {
+  const [playing, setPlaying] = useState(true);
+  const agentPrompt = useMemo(() => (state ? buildRecipeAgentPrompt(state.recipe) : ""), [state]);
+
+  useEffect(() => {
+    setPlaying(true);
+  }, [state]);
+
+  useEffect(() => {
+    if (!state) return undefined;
+    const handleKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [state, onClose]);
+
+  if (!state) return null;
+  const { recipe, media } = state;
+  const isVideo = media.kind === "video";
+
+  return (
+    <div className="recipe-lightbox" role="dialog" aria-modal="true" aria-label={`${recipe.title} 大图预览`}>
+      <div className="recipe-lightbox__backdrop" onClick={onClose} aria-hidden="true" />
+      <div className="recipe-lightbox__panel">
+        <header className="recipe-lightbox__head">
+          <div>
+            <h2>{recipe.title}</h2>
+            <span>
+              {recipe.source.author}
+              {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
+            </span>
+          </div>
+          <div className="recipe-lightbox__actions">
+            {isVideo && (
+              <button
+                type="button"
+                className="public-button public-button--small"
+                onClick={() => setPlaying((value) => !value)}
+              >
+                {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+                <span>{playing ? "暂停" : "播放"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="public-button public-button--small"
+              onClick={() => {
+                onClose();
+                onOpenDetail(recipe.id);
+              }}
+            >
+              查看拆解
+            </button>
+            <PublicCopyButton
+              text={agentPrompt}
+              label={`复制 ${recipe.title} AI 描述`}
+              onCopy={() => onNotify?.(`已复制「${recipe.title}」的 AI 描述`)}
+            />
+            <button type="button" className="recipe-drawer__close" aria-label="关闭放大预览" onClick={onClose}>
+              <X size={18} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        <div className="recipe-lightbox__stage">
+          {isVideo ? (
+            <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} className="recipe-lightbox__media" />
+          ) : (
+            <img src={media.url} alt={`${recipe.title} 放大预览`} className="recipe-lightbox__media" />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -426,8 +618,8 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
           </div>
 
           <p className="recipe-local-tip">
-            本机动图框用法：将录屏或动图命名为 <code>{recipe.id}.mp4</code>（或 <code>.webm</code> / <code>.gif</code> / <code>.png</code>）放到{" "}
-            <code>.local-cache/recipe-media/</code>，刷新即在画廊里原汁原味无声循环播放（不会提交到公开仓库）。
+            本机动图框用法：直接把录屏/动图拖进画廊卡片框（支持 macOS <code>Cmd+Shift+5</code> 录出的 <code>.mov</code>、<code>.mp4</code>、<code>.webm</code>、<code>.gif</code>），或放进{" "}
+            <code>.local-cache/recipe-media/</code>，即在本机原汁原味无声循环播放（不会提交到公开仓库）。
           </p>
         </div>
       </aside>
@@ -439,7 +631,8 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [drawerRecipeId, setDrawerRecipeId] = useState(recipeId);
-  const localMediaMap = useLocalRecipeMedia();
+  const [lightboxState, setLightboxState] = useState(null);
+  const { mediaMap: localMediaMap, uploadMedia } = useLocalRecipeMedia();
 
   useEffect(() => {
     if (recipeId) {
@@ -492,7 +685,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       <PublicPageHeading
         id="recipes-title"
         title="交互与视觉方案库"
-        description="统一 16:10 动图与参考画框——直达官方在线体验与免费资源，放进本机录屏即刻循环播放，点开抽屉一键复制四要素 AI 描述。"
+        description="统一 16:10 动图画框墙——直接在站内循环浏览原汁原味的动效，支持双击/全屏放大、拖拽导入新动图，一键复制四要素 AI 描述。"
       />
 
       <div className="recipes-toolbar">
@@ -534,7 +727,9 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
               key={recipe.id}
               recipe={recipe}
               localMedia={localMediaMap[recipe.id] ?? null}
+              onUploadMedia={uploadMedia}
               onOpenDetail={setDrawerRecipeId}
+              onOpenLightbox={setLightboxState}
               onNotify={onNotify}
             />
           ))}
@@ -557,7 +752,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
 
       <footer className="catalog-footer">
         <p>
-          本机动图目录：<code>.local-cache/recipe-media/&lt;id&gt;.mp4/.webm/.gif</code>（本地自动循环播放，不推送公开 Git 仓库）。
+          本机动图支持直接拖拽到卡片框上导入，自动保存在 <code>.local-cache/recipe-media/</code>（仅本机循环预览，不推送至公开 Git 仓库）。
         </p>
         <a href="#/glossary">
           用表达词典拼装 UI 需求 <ArrowUpRight size={16} aria-hidden="true" />
@@ -565,6 +760,12 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       </footer>
 
       <RecipeDetailDrawer recipe={activeDrawerRecipe} onClose={closeDrawer} onNotify={onNotify} />
+      <RecipeLightbox
+        state={lightboxState}
+        onClose={() => setLightboxState(null)}
+        onOpenDetail={setDrawerRecipeId}
+        onNotify={onNotify}
+      />
     </main>
   );
 }
