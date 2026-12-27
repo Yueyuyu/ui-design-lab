@@ -14,7 +14,7 @@ const FITNESS_DATA = {
   week: { kcal: "2,600", unit: "kcal", bars: [64, 82, 58, 92, 74, 88, 96] }
 };
 
-export default function SpringMicroInteractionsDemo() {
+export default function SpringMicroInteractionsDemo({ autoPlay = false, onInteract } = {}) {
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [cardsExpanded, setCardsExpanded] = useState(false);
   const [activeCardId, setActiveCardId] = useState("eur");
@@ -31,6 +31,7 @@ export default function SpringMicroInteractionsDemo() {
 
   const [period, setPeriod] = useState("today");
   const [smartSaver, setSmartSaver] = useState(false);
+  const autoStepRef = useRef(0);
 
   useEffect(() => {
     if (!copiedTicket) return undefined;
@@ -80,6 +81,39 @@ export default function SpringMicroInteractionsDemo() {
     state.raf = requestAnimationFrame(step);
   };
 
+  useEffect(() => {
+    if (!autoPlay) return undefined;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) return undefined;
+
+    const timer = window.setInterval(() => {
+      const step = autoStepRef.current % 6;
+      autoStepRef.current += 1;
+      if (step === 0) {
+        setCardsExpanded(true);
+        setActiveCardId("usd");
+      } else if (step === 1) {
+        setBalanceHidden(true);
+        setCopiedTicket(true);
+      } else if (step === 2) {
+        setCardsExpanded(false);
+        setBalanceHidden(false);
+        setActiveCardId("eur");
+        kickPendulum(145);
+      } else if (step === 3) {
+        setPeriod("week");
+      } else if (step === 4) {
+        setSmartSaver(true);
+        kickPendulum(-130);
+      } else {
+        setPeriod("today");
+        setSmartSaver(false);
+      }
+    }, 1900);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
+
   const startHold = () => {
     if (claimed) return;
     if (holdFrameRef.current) cancelAnimationFrame(holdFrameRef.current);
@@ -113,7 +147,11 @@ export default function SpringMicroInteractionsDemo() {
   const fitness = FITNESS_DATA[period];
 
   return (
-    <div data-recipe-demo="spring-micro-interactions" className="smi-stage">
+    <div
+      data-recipe-demo="spring-micro-interactions"
+      className="smi-stage"
+      onPointerDownCapture={() => onInteract?.()}
+    >
       <div className="smi-grid">
         {/* 1. 皮质卡包叠层 + 隐藏余额 */}
         <section className="smi-card smi-wallet" aria-label="多币种皮质卡包交互">

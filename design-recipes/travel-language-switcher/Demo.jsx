@@ -105,18 +105,23 @@ function DestinationArtwork({ localeId }) {
   );
 }
 
-export default function TravelLanguageSwitcherDemo() {
+export default function TravelLanguageSwitcherDemo({ autoPlay = false, onInteract } = {}) {
   const [localeIndex, setLocaleIndex] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
   const [theme, setTheme] = useState("light");
   const [columns, setColumns] = useState(3);
   const [menuOpen, setMenuOpen] = useState(true);
   const timerRef = useRef(null);
+  const localeIndexRef = useRef(0);
+
+  useEffect(() => {
+    localeIndexRef.current = localeIndex;
+  }, [localeIndex]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const switchLocale = (targetIndex) => {
-    if (targetIndex === localeIndex) return;
+    if (targetIndex === localeIndexRef.current) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     if (reduced) {
       setLocaleIndex(targetIndex);
@@ -130,10 +135,30 @@ export default function TravelLanguageSwitcherDemo() {
     }, 125);
   };
 
+  useEffect(() => {
+    if (!autoPlay) return undefined;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) return undefined;
+
+    const interval = window.setInterval(() => {
+      const next = (localeIndexRef.current + 1) % LOCALES.length;
+      switchLocale(next);
+      if (next === 2) setColumns(2);
+      if (next === 0) setColumns(3);
+    }, 2150);
+
+    return () => window.clearInterval(interval);
+  }, [autoPlay]);
+
   const locale = LOCALES[localeIndex];
 
   return (
-    <div data-recipe-demo="travel-language-switcher" className="tls-stage" data-theme={theme}>
+    <div
+      data-recipe-demo="travel-language-switcher"
+      className="tls-stage"
+      data-theme={theme}
+      onPointerDownCapture={() => onInteract?.()}
+    >
       <div className="tls-canvas">
         <div className="tls-nav">
           <span className={`tls-nav__link tls-morph ${transitioning ? "is-blur" : ""}`}>{locale.pricing}</span>

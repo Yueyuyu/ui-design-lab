@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CaretLeft, CaretRight, Info } from "@phosphor-icons/react";
 import "./demo.css";
 
@@ -36,11 +36,12 @@ const MONTHS = [
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export default function SpiralSubscriptionCalendarDemo() {
+export default function SpiralSubscriptionCalendarDemo({ autoPlay = false, onInteract } = {}) {
   const [monthIndex, setMonthIndex] = useState(0);
   const [sortBy, setSortBy] = useState("date");
   const [selectedId, setSelectedId] = useState("notes");
   const listRef = useRef(null);
+  const autoStepRef = useRef(0);
 
   const month = MONTHS[monthIndex];
   const totalAmount = useMemo(
@@ -62,11 +63,43 @@ export default function SpiralSubscriptionCalendarDemo() {
     return map;
   }, [month]);
 
+  const scrollRowWithinList = (itemId) => {
+    const container = listRef.current;
+    const row = container?.querySelector(`[data-sub-id="${itemId}"]`);
+    if (!container || !row) return;
+    const targetTop = Math.max(0, row.offsetTop - 20);
+    container.scrollTo({ top: targetTop, behavior: "smooth" });
+  };
+
   const selectAndScroll = (itemId) => {
     setSelectedId(itemId);
-    const row = listRef.current?.querySelector(`[data-sub-id="${itemId}"]`);
-    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    scrollRowWithinList(itemId);
   };
+
+  useEffect(() => {
+    if (!autoPlay) return undefined;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) return undefined;
+
+    const timer = window.setInterval(() => {
+      const sequence = [
+        { m: 0, id: "cloud" },
+        { m: 0, id: "music" },
+        { m: 0, id: "design" },
+        { m: 0, id: "stream" },
+        { m: 1, id: "notes" },
+        { m: 1, id: "design" },
+        { m: 0, id: "notes" }
+      ];
+      const next = sequence[autoStepRef.current % sequence.length];
+      autoStepRef.current += 1;
+      setMonthIndex(next.m);
+      setSelectedId(next.id);
+      window.requestAnimationFrame(() => scrollRowWithinList(next.id));
+    }, 1750);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
 
   const handleListScroll = (event) => {
     const container = event.currentTarget;
@@ -86,7 +119,11 @@ export default function SpiralSubscriptionCalendarDemo() {
   };
 
   return (
-    <div data-recipe-demo="spiral-subscription-calendar" className="ssc-stage">
+    <div
+      data-recipe-demo="spiral-subscription-calendar"
+      className="ssc-stage"
+      onPointerDownCapture={() => onInteract?.()}
+    >
       <div className="ssc-phone">
         <header className="ssc-topbar">
           <span className="ssc-topbar__ghost" aria-hidden="true">

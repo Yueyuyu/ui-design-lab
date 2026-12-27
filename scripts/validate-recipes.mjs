@@ -87,6 +87,9 @@ for (const entry of entries) {
   if (recipe.hasDemo && !(await exists(resolve(dir, "Demo.jsx")))) {
     throw new Error(`${recipe.id}: 声明了 hasDemo=true 但缺少 Demo.jsx`);
   }
+  if (recipe.media && !(await exists(resolve(dir, recipe.media)))) {
+    throw new Error(`${recipe.id}: media 不存在 (${recipe.media})`);
+  }
   if (recipe.previewAsset && !(await exists(resolve(dir, recipe.previewAsset)))) {
     throw new Error(`${recipe.id}: previewAsset 不存在 (${recipe.previewAsset})`);
   }

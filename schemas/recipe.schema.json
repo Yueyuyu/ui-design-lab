@@ -101,6 +101,10 @@
     "hasDemo": {
       "type": "boolean"
     },
+    "media": {
+      "type": "string",
+      "pattern": "\\.(?:mp4|webm|gif|webp)$"
+    },
     "previewAsset": {
       "type": "string"
     },

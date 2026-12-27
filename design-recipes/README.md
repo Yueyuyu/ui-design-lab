@@ -26,8 +26,10 @@
    - `promptSnippet`（可直接喂给 AI 的复刻描述）与 `avoid`（避坑反面清单）
    - `source`（清晰标注作者、Handle、平台、原帖链接、摘录、收录日期与原创复刻边界）
    - `relatedTerms`（关联到 `src/glossary/terms.json` 的高频词 ID）
-2. **可选：`Demo.jsx` + `demo.css`**（有可玩交互时提供，样式严格限定在 `[data-recipe-demo="<id>"]` 内并响应 `prefers-reduced-motion`）。
-3. **可选：`assets/`**（无代码 Demo 时放确认图或正反例图）。
+2. **可选：动图/无声循环视频或可玩 `Demo.jsx`**（支持双模片源）：
+   - **纯动图模式（最快 30 秒收录）**：原创动图放 `design-recipes/<id>/assets/*.{mp4,webm,gif}` 并在 `recipe.json` 写 `"media": "assets/loop.webm"`；第三方原帖录屏放本机忽略目录 `.local-cache/recipe-media/<id>.{mp4,webm,gif}`，本地 `npm run dev` 自动以无声循环动图框播放且不提交至公开仓库。
+   - **交互 Demo 模式**：提供 `Demo.jsx` + `demo.css`，默认像动图一样自动循环演示核心动作，用户点击画面即刻接管手动试玩（样式严格限定在 `[data-recipe-demo="<id>"]` 内并响应 `prefers-reduced-motion`）。
+3. **可选：`assets/`**（静态定稿图或正反例图）。
 
 > 历史 v1 格式的 `STYLE.md`、`PROMPTS.md`、`HISTORY.md`、`validation/` 与文件 `sha256` 全部降级为**品牌定稿类案例的可选强化档案**，不再作为日常灵感入库的硬门槛；Gallery 自动兼容发现 v1 与 v2 两类目录。
 

@@ -12,7 +12,7 @@ const v1Modules = import.meta.glob("../../design-recipes/*/manifest.json", {
 
 const demoLoaders = import.meta.glob("../../design-recipes/*/Demo.jsx");
 
-const assetUrls = import.meta.glob("../../design-recipes/*/assets/*.{png,jpg,jpeg,webp,svg}", {
+const assetUrls = import.meta.glob("../../design-recipes/*/assets/*.{png,jpg,jpeg,webp,svg,gif,mp4,webm}", {
   eager: true,
   query: "?url",
   import: "default"
@@ -49,8 +49,12 @@ const statusRank = { interactive: 0, "user-approved": 1, reference: 2 };
 export const recipes = [...rawMap.values()]
   .map((recipe) => {
     const demoKey = `../../design-recipes/${recipe.id}/Demo.jsx`;
+    const mediaUrl = resolveRecipeAsset(recipe.id, recipe.media);
+    const mediaKind = recipe.media && /\.(?:mp4|webm)$/i.test(recipe.media) ? "video" : mediaUrl ? "image" : null;
     return {
       ...recipe,
+      mediaUrl,
+      mediaKind,
       previewUrl: resolveRecipeAsset(recipe.id, recipe.previewAsset),
       rejectedPreviews: (recipe.rejectedAssets ?? []).map((item) => ({
         ...item,

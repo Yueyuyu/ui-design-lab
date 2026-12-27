@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Minus, Pause, Play, Plus, Star } from "@phosphor-icons/react";
 import "./demo.css";
 
@@ -25,7 +25,7 @@ const GUEST_POOL = [
 
 const WAVE_BARS = [28, 52, 74, 42, 88, 66, 36, 94, 62, 48, 82, 54, 70, 38, 86, 58, 44, 76, 34, 60];
 
-export default function AppleBentoWidgetsDemo() {
+export default function AppleBentoWidgetsDemo({ autoPlay = false, onInteract } = {}) {
   const [temp, setTemp] = useState(23);
   const [stageIndex, setStageIndex] = useState(1);
   const [rating, setRating] = useState(0);
@@ -35,6 +35,44 @@ export default function AppleBentoWidgetsDemo() {
   const [otpFilled, setOtpFilled] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(22);
+  const autoStepRef = useRef(0);
+
+  useEffect(() => {
+    if (!autoPlay) return undefined;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) return undefined;
+
+    const timer = window.setInterval(() => {
+      const step = autoStepRef.current % 6;
+      autoStepRef.current += 1;
+      if (step === 0) {
+        setTemp(21);
+        setStageIndex(2);
+      } else if (step === 1) {
+        setRating(5);
+        setKettleColorId("blue");
+      } else if (step === 2) {
+        setDiners(3);
+        setOtpFilled(true);
+      } else if (step === 3) {
+        setKettleColorId("sage");
+        setPlaying(true);
+      } else if (step === 4) {
+        setTemp(24);
+        setDiners(5);
+      } else {
+        setTemp(23);
+        setStageIndex(1);
+        setRating(0);
+        setKettleColorId("yellow");
+        setDiners(4);
+        setOtpFilled(false);
+        setPlaying(false);
+      }
+    }, 1850);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -50,7 +88,11 @@ export default function AppleBentoWidgetsDemo() {
   const perPerson = (84.6 / diners).toFixed(2);
 
   return (
-    <div data-recipe-demo="apple-bento-widgets" className="abw-stage">
+    <div
+      data-recipe-demo="apple-bento-widgets"
+      className="abw-stage"
+      onPointerDownCapture={() => onInteract?.()}
+    >
       <div className="abw-grid">
         {/* 1. 径向刻度恒温器 */}
         <article className="abw-card abw-thermo" aria-label="客厅恒温器小组件">
