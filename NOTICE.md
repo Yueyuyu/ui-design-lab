@@ -24,14 +24,14 @@
 
 用户提供的第三方 `easy vibe` 参考截图只保留在忽略目录 `.local-cache/design-recipes/` 供本机研究，不包含在公开风格目录或组件分发中。参考来源不代表第三方品牌授权；新的名字只作为验证文本，未进行商标核验。
 
-2026-12-27 新增 4 条交互方案库案例并接入 Gallery（`#/recipes`），仅以链接与文字标明原始交互灵感出处；全部 `Demo.jsx`、`demo.css`、几何标识与矢量风景剪影均为纯原创实现，不含原视频、第三方截图或专有图标资产，且不随组件包分发：
+2026-12-27 新增 4 条交互参考方案并接入 Gallery（`#/recipes`）。本仓库仅保存结构化设计拆解、来源出处链接及公开官方资源入口，不包含任何原帖视频、第三方产品截图、商业代码或受版权保护的图标资产；本机如需以无声循环动图框查看原帖录屏，视频文件只保留在忽略目录 `.local-cache/recipe-media/`，不提交至公开仓库也不随组件包分发：
 
-| 方案 ID | 原始灵感来源 | 授权与实现边界 |
+| 方案 ID | 原始灵感来源 | 官方资源与授权边界 |
 |---|---|---|
-| `spring-micro-interactions` | Damini Maurya (`@UxDamini_`) · https://x.com/UxDamini_/status/2135281498672832800 | 交互创意溯源；卡片组件与阻尼单摆代码均为本项目原创实现 |
-| `apple-bento-widgets` | Harshit (`@oiharshit`) · https://x.com/oiharshit/status/2135232713632395650 | Bento 小组件编排溯源；全部组件与 SVG 水壶图形均为原创实现 |
-| `spiral-subscription-calendar` | Maksym Kunytsia (`@marten_maxxx`) · https://x.com/marten_maxxx/status/2135395547121176906 | 螺旋台历交互溯源；代码与抽象首字母色块标识均为原创实现，不含第三方商标图标 |
-| `travel-language-switcher` | ozkan (`@ozkanhancioglu`) · https://x.com/ozkanhancioglu/status/2135008599252582621 | 语言切换交互溯源；模糊过渡代码与各地风景 SVG 剪影均为原创实现 |
+| `travel-language-switcher` | ozkan (`@ozkanhancioglu`) · https://x.com/ozkanhancioglu/status/2135008599252582621 | 官方免费在线体验与免费源码（需免费账号）位于 https://uilibrary.dev/lab/countries ；本库仅做外链与设计拆解 |
+| `spring-micro-interactions` | Damini Maurya (`@UxDamini_`) · https://x.com/UxDamini_/status/2135281498672832800 | 作者关联站 https://uxdamini-skills.pages.dev/ 提供免费 AI 动效 Skill；本库仅做外链与动效拆解 |
+| `apple-bento-widgets` | Harshit (`@oiharshit`) · https://x.com/oiharshit/status/2135232713632395650 | 原帖为演示视频，作者关联项目为商业早鸟产品；本库仅做视觉语言拆解与出处索引 |
+| `spiral-subscription-calendar` | Maksym Kunytsia (`@marten_maxxx`) · https://x.com/marten_maxxx/status/2135395547121176906 | 原帖为作者独立 iPhone 应用 Rema 演示视频；尊重原创不照搬应用设计，仅作轻拟物交互手法学习记录 |
 
 ## 依赖和字体
 

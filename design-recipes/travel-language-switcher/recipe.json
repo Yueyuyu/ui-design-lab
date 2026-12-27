@@ -4,19 +4,20 @@
   "title": "“像旅行一样”的语言切换浮层菜单",
   "subtitle": "Travel-Inspired Language Switcher Menu",
   "category": "micro-interaction",
-  "status": "interactive",
+  "status": "reference",
   "recordedOn": "2026-12-27",
-  "summary": "在极简悬浮菜单里切换语言时，所有文案用 240ms 高斯模糊交叉淡入替换瞬切，并在卡片留白处淡淡浮现对应目的地的地域风景剪影。",
-  "tags": ["微交互", "语言切换", "高斯模糊", "悬浮菜单", "氛围水印", "分段控件"],
+  "summary": "在极简悬浮菜单里切换语言时，所有文案用 240ms 高斯模糊交叉淡入替换瞬切，并在卡片留白处柔和浮现对应目的地的地域风景剪影。",
+  "tags": ["微交互", "语言切换", "高斯模糊", "悬浮菜单", "氛围水印", "有免费源码"],
+  "palette": ["#ffffff", "#f4f4f5", "#111827", "#64748b"],
   "anatomy": {
     "carrier": "极简顶栏操作簇（Pricing / Log in / 菜单按钮）配下方非模态悬浮设置菜单（导航项 + 分隔线 + Theme / Columns / Language）",
-    "surface": "纯白浮卡、1px 极细分隔线、浅灰槽底分段胶囊、以及在卡片留白角落 10%–18% 低透明度淡入的地域建筑/自然风景剪影",
-    "trigger": "点击 Language 胶囊（或快捷语言标签）在 English / Türkçe / 日本語 / 中文 间切换，同时支持 Theme 明暗切换与 Columns 滑块切换",
-    "motion": "短促高斯模糊交叉淡入淡出（blur cross-fade，240ms）同步过渡导航、菜单文案与目的地氛围剪影，分段控件带平滑滑块"
+    "surface": "纯白浮卡、1px 极细分隔线、浅灰槽底分段胶囊，以及在卡片留白边缘低饱和淡入的精致地域风景插画/剪影",
+    "trigger": "点击 Language 胶囊切换多国语言，同时支持 Theme 明暗切换与 Columns 分段滑块",
+    "motion": "200–280ms 高斯模糊交叉淡入淡出（blur cross-fade）同步过渡导航、菜单文案与目的地氛围背景"
   },
-  "promptSnippet": "请实现一个克制又有叙事温度的悬浮菜单与语言切换微交互：基础外壳保持极简纯白悬浮卡片、柔光阴影、1px 细分隔线和浅灰分段胶囊（Theme / Columns / Language）；当用户切换语言时，顶栏与菜单内所有文案不直接生硬闪切，而是通过约 240ms 的高斯模糊 + 透明度交叉过渡（blur cross-fade）柔和转换，同时在卡片右侧/底部留白处以 12%–18% 低透明度淡入该语言对应地区的原创剪影风景水印（如热气球与尖塔、富士山与轻飘樱花、江南飞檐亭台），确保前景文字始终高对比清晰可读。",
+  "promptSnippet": "请实现一个克制又有叙事温度的悬浮菜单与语言切换微交互：基础外壳保持极简纯白悬浮卡片、柔光阴影、1px 细分隔线和浅灰分段胶囊（Theme / Columns / Language）；当用户切换语言时，顶栏与菜单内所有文案不直接生硬闪切，而是通过约 240ms 的高斯模糊 + 透明度交叉过渡（blur cross-fade）柔和转换，同时在卡片留白边缘以低透明度淡入与该语言呼应的精致地域风景氛围插画，确保前景文字与控件始终高对比清晰可读。",
   "avoid": [
-    "不要让背景风景剪影颜色过深或压过前景正文文字",
+    "不要把粗陋几何图形直接压在开关按钮正下方干扰操作",
     "不要把高斯模糊过渡时间拖过 400ms，避免显得拖泥带水",
     "不要给悬浮菜单套厚重边框或刺眼外发光"
   ],
@@ -36,8 +37,22 @@
     "url": "https://x.com/ozkanhancioglu/status/2135008599252582621",
     "postExcerpt": "changing language should feel like a trip",
     "capturedOn": "2026-12-27",
-    "attributionNote": "交互创意与视觉构图参考自 ozkan (@ozkanhancioglu) 在 X 发布的微交互演示；本页代码、多语言切换效果及各地风景 SVG 剪影均为纯原创实现，不含原视频或第三方美术资产。"
+    "attributionNote": "灵感与原始交互归属 ozkan (@ozkanhancioglu / UI Library)。作者已在官方页面公开免登录在线体验与免费源码（需免费账号复制）；本库仅做结构化拆解与出处索引，本地可将录屏放至 .local-cache/recipe-media/ 作为动图框预览。"
   },
-  "hasDemo": true,
-  "notes": "可亲自点击 Language 胶囊或在下方直接点选 English / Türkçe / 日本語 / 中文 体验模糊切换与风景剪影浮现，Theme 明暗开关与 Columns 分段滑块同样真实可用。"
+  "resources": [
+    {
+      "label": "官方在线体验（10 国语言）",
+      "url": "https://uilibrary.dev/lab/countries",
+      "kind": "live-demo",
+      "access": "免登录直接免费试玩原版效果"
+    },
+    {
+      "label": "获取官方免费源码（Code 页）",
+      "url": "https://uilibrary.dev/lab/countries",
+      "kind": "source-code",
+      "access": "免费注册 UI Library 账号后可复制全部文件与 AI 提示词"
+    }
+  ],
+  "hasDemo": false,
+  "notes": "4 条案例中唯一提供官方免登录在线体验与免费源码的案例，直接点击官方链接体验原版效果最准确。"
 }

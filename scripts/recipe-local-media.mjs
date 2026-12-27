@@ -5,10 +5,13 @@ const MIME_TYPES = {
   ".mp4": "video/mp4",
   ".webm": "video/webm",
   ".gif": "image/gif",
-  ".webp": "image/webp"
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg"
 };
 
-const EXT_PRIORITY = [".mp4", ".webm", ".gif", ".webp"];
+const EXT_PRIORITY = [".mp4", ".webm", ".gif", ".webp", ".png", ".jpg", ".jpeg"];
 
 function scanLocalMedia(root) {
   if (!existsSync(root)) return {};
@@ -63,7 +66,7 @@ export function recipeLocalMedia() {
         const ext = extname(target).toLowerCase();
         if (
           !target.startsWith(root + sep) ||
-          !/^\/[a-z0-9][a-z0-9.-]*\.(?:mp4|webm|gif|webp)$/i.test(pathname) ||
+          !/^\/[a-z0-9][a-z0-9.-]*\.(?:mp4|webm|gif|webp|png|jpg|jpeg)$/i.test(pathname) ||
           !MIME_TYPES[ext] ||
           !existsSync(target)
         ) {

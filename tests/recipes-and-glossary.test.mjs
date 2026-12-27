@@ -39,9 +39,9 @@ async function loadAllRecipes() {
   return list;
 }
 
-test("收录全部 4 条 X 案例并兼容既有字标案例，且出处与 Demo 完整", async () => {
+test("收录全部 4 条 X 案例并兼容既有字标案例，出处与官方资源状态完整", async () => {
   const all = await loadAllRecipes();
-  const ids = new Set(all.map((item) => item.id));
+  const byId = new Map(all.map((item) => [item.id, item]));
 
   for (const expected of [
     "spring-micro-interactions",
@@ -50,7 +50,7 @@ test("收录全部 4 条 X 案例并兼容既有字标案例，且出处与 Demo
     "travel-language-switcher",
     "rounded-brush-wordmark"
   ]) {
-    assert.ok(ids.has(expected), `缺少预期案例 ${expected}`);
+    assert.ok(byId.has(expected), `缺少预期案例 ${expected}`);
   }
 
   const xRecipes = all.filter((item) => item.source?.platform === "X");
@@ -58,9 +58,16 @@ test("收录全部 4 条 X 案例并兼容既有字标案例，且出处与 Demo
   for (const item of xRecipes) {
     assert.match(item.source.url, /^https:\/\/x\.com\/.+\/status\/\d+$/);
     assert.ok(item.source.author && item.source.handle, `${item.id} 缺少作者标注`);
-    assert.equal(item.hasDemo, true, `${item.id} 应提供交互 Demo`);
-    assert.equal(await exists(resolve(recipesDir, item.id, "Demo.jsx")), true);
+    assert.equal(item.hasDemo, false, `${item.id} 不应保留低配山寨手搓 Demo`);
+    assert.ok(Array.isArray(item.resources) && item.resources.length >= 1, `${item.id} 应标明官方资源/源码状态`);
   }
+
+  assert.ok(
+    byId.get("travel-language-switcher").resources.some((r) => r.url === "https://uilibrary.dev/lab/countries" && r.kind === "live-demo")
+  );
+  assert.ok(
+    byId.get("spring-micro-interactions").resources.some((r) => r.url === "https://uxdamini-skills.pages.dev/" && r.kind === "skill")
+  );
 });
 
 test("方案检索与 AI 指令生成包含四要素拆解、避坑约束和来源标注", async () => {

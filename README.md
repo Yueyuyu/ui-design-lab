@@ -13,7 +13,7 @@ Beta 接入：收到 Starter 后解压，运行 `npm install` 和 `npm run dev`�
 仓库现在采用“一重两轻”三层结构：
 
 - **完整设计系统（`#/systems`）**：面向整套产品的独立视觉语言、Token、七态组件与消费包。
-- **交互与视觉方案库（`#/recipes`）**：轻量收录微交互、弹簧动效、轻拟物组件与品牌字标（见 [方案库说明](design-recipes/README.md)），支持在 Gallery 中直接试玩原创复刻 Demo、查看原始来源出处并一键复制给 AI 的四要素描述。
+- **交互与视觉方案库（`#/recipes`）**：统一 `16:10` 动图/参考卡片墙（见 [方案库说明](design-recipes/README.md)），直达官方在线体验与免费资源，支持本机 `.local-cache/recipe-media/` 无声循环动图框预览，点开右侧抽屉查看四要素拆解并一键复制 AI 描述。
 - **UI 表达词典与设计语言速查（`#/glossary`）**：用大白话反查 24 个高频 UI 表达词与 7 套常见设计语言锚点，勾选后在“需求词袋拼装器”中一键生成清晰的 AI 需求指令。
 
 在 `#/usage` 选择套系，复制简短指令并交给 Codex、Claude Code、Cursor 等 Agent。Agent 从 [接入指南](skills/consume-suite/SKILL.md) 获取同一 GitHub 提交的套系规范，按项目技术栈完成接入，再根据业务需求设计页面与组件。用户无需复制完整文档或类型声明。

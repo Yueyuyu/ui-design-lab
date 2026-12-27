@@ -44,7 +44,14 @@ for (const [path, recipe] of Object.entries(v2Modules)) {
   rawMap.set(id, recipe);
 }
 
-const statusRank = { interactive: 0, "user-approved": 1, reference: 2 };
+const statusRank = { interactive: 0, "user-approved": 2, reference: 1 };
+
+function resourceBoost(recipe) {
+  const kinds = new Set((recipe.resources ?? []).map((item) => item.kind));
+  if (kinds.has("live-demo") || kinds.has("source-code")) return 0;
+  if (kinds.has("skill")) return 1;
+  return 2;
+}
 
 export const recipes = [...rawMap.values()]
   .map((recipe) => {
@@ -66,6 +73,8 @@ export const recipes = [...rawMap.values()]
   .sort((left, right) => {
     const rankDiff = (statusRank[left.status] ?? 9) - (statusRank[right.status] ?? 9);
     if (rankDiff !== 0) return rankDiff;
+    const boostDiff = resourceBoost(left) - resourceBoost(right);
+    if (boostDiff !== 0) return boostDiff;
     return (right.recordedOn ?? "").localeCompare(left.recordedOn ?? "") || left.id.localeCompare(right.id);
   });
 

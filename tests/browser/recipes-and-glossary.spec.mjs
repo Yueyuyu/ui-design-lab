@@ -13,84 +13,61 @@ test.afterEach(async ({ page }) => {
   expect(page.__errors).toEqual([]);
 });
 
-test("两列动图墙展示全部 5 条方案、原始出处、自动演示接管与右侧拆解抽屉", async ({ page }) => {
+test("方案库以统一 16:10 动图/参考画框展示全部 5 条方案、官方资源入口与右侧拆解抽屉，且零溢出", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/#/recipes");
   await expect(page.getByRole("heading", { name: "交互与视觉方案库", exact: true })).toBeVisible();
   await expect(page.locator("[data-recipe-id]")).toHaveCount(5);
 
-  // 先验证全墙自动演示开关
-  const autoPlayBtn = page.getByRole("button", { name: "暂停全墙演示", exact: true });
-  await expect(autoPlayBtn).toHaveAttribute("aria-pressed", "true");
-  await autoPlayBtn.click();
-  await expect(page.getByRole("button", { name: "恢复自动演示", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "恢复自动演示", exact: true }).click();
+  // 严格校验所有画框零子元素溢界、桌面两列等高齐整
+  const layoutAudit = await page.evaluate(() => {
+    const frames = [...document.querySelectorAll(".recipe-frame")];
+    const heights = frames.map((node) => Math.round(node.getBoundingClientRect().height));
+    const overflows = [];
+    for (const frame of frames) {
+      const fr = frame.getBoundingClientRect();
+      for (const el of frame.querySelectorAll("*")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.right > fr.right + 2 || r.left < fr.left - 2 || r.bottom > fr.bottom + 2 || r.top < fr.top - 2) {
+          overflows.push({ cls: el.className, text: el.textContent?.slice(0, 20) });
+        }
+      }
+    }
+    return { heights, maxDiff: Math.max(...heights) - Math.min(...heights), overflows };
+  });
+  expect(layoutAudit.overflows).toEqual([]);
+  expect(layoutAudit.maxDiff).toBeLessThanOrEqual(2);
 
-  // 1. 弹簧微交互 Demo：点击即接管试玩
-  const springCard = page.locator('[data-recipe-id="spring-micro-interactions"]');
-  await expect(springCard.getByRole("link", { name: "查看原帖" })).toHaveAttribute(
-    "href",
-    "https://x.com/UxDamini_/status/2135281498672832800"
-  );
-  await springCard.getByRole("button", { name: "Hide amount" }).click();
-  await expect(springCard.locator(".recipe-frame__pill")).toContainText("手动试玩中");
-  await expect(springCard.locator(".smi-amount")).toContainText("••••••");
-  await springCard.getByRole("button", { name: "Expand cards" }).click();
-  await expect(springCard.locator(".smi-pocket")).toHaveClass(/is-expanded/);
-  await springCard.getByRole("button", { name: "0120-8943" }).click();
-  await expect(springCard.getByRole("button", { name: "Copied" })).toBeVisible();
-  await springCard.getByRole("button", { name: "Week", exact: true }).click();
-  await expect(springCard.locator(".smi-activity__kpi")).toContainText("2,600");
-  await springCard.getByRole("button", { name: "Smart Saver" }).click();
-  await expect(springCard.locator(".smi-energy")).toContainText("0.7 kW");
-
-  // 2. 北欧/Apple 小组件 Demo：调温、外卖阶段、五星评价、验证码填充
-  const bentoCard = page.locator('[data-recipe-id="apple-bento-widgets"]');
-  await expect(bentoCard.getByRole("link", { name: "查看原帖" })).toHaveAttribute(
-    "href",
-    "https://x.com/oiharshit/status/2135232713632395650"
-  );
-  await bentoCard.getByRole("button", { name: "升高温度" }).click();
-  await expect(bentoCard.locator(".recipe-frame__pill")).toContainText("手动试玩中");
-  await expect(bentoCard.locator(".abw-dial__readout strong")).toHaveText("24°");
-  await bentoCard.getByRole("button", { name: "切换配送阶段" }).click();
-  await expect(bentoCard.locator(".abw-delivery__top h4")).toHaveText("Delivered");
-  await bentoCard.getByRole("button", { name: "评 5 星" }).click();
-  await expect(bentoCard.locator(".abw-rating")).toContainText("Thanks, Noa (5/5)");
-  await bentoCard.getByRole("button", { name: "填入 4816" }).click();
-  await expect(bentoCard.locator(".abw-otp")).toContainText("You're in");
-
-  // 3. 螺旋线圈台历 Demo：切月重算与排序
-  const calendarCard = page.locator('[data-recipe-id="spiral-subscription-calendar"]');
-  await expect(calendarCard.getByRole("link", { name: "查看原帖" })).toHaveAttribute(
-    "href",
-    "https://x.com/marten_maxxx/status/2135395547121176906"
-  );
-  await calendarCard.getByRole("button", { name: "下一月" }).click();
-  await expect(calendarCard.locator(".ssc-hero strong")).toHaveText("$61.97");
-  await calendarCard.getByRole("button", { name: "By date ⌄" }).click();
-  await expect(calendarCard.getByRole("button", { name: "By price ⌄" })).toBeVisible();
-
-  // 4. 旅行感语言切换 Demo：语言模糊切换与深色主题切换
+  // 校验官方直达与原帖链接
   const travelCard = page.locator('[data-recipe-id="travel-language-switcher"]');
+  await expect(travelCard.getByRole("link", { name: "打开官方在线体验" })).toHaveAttribute(
+    "href",
+    "https://uilibrary.dev/lab/countries"
+  );
   await expect(travelCard.getByRole("link", { name: "查看原帖" })).toHaveAttribute(
     "href",
     "https://x.com/ozkanhancioglu/status/2135008599252582621"
   );
-  await travelCard.getByRole("button", { name: "日本語", exact: true }).click();
-  await expect(travelCard.locator(".tls-nav__login")).toHaveText("ログイン");
-  await travelCard.getByRole("button", { name: "深色主题" }).click();
-  await expect(travelCard.locator('[data-recipe-demo="travel-language-switcher"]')).toHaveAttribute("data-theme", "dark");
 
-  // 5. 右侧抽屉展开四要素拆解、复制指令与 Escape 关闭
-  await travelCard.getByRole("button", { name: "拆解", exact: true }).click();
+  const springCard = page.locator('[data-recipe-id="spring-micro-interactions"]');
+  await expect(springCard.getByRole("link", { name: "获取免费动效 Skill" })).toHaveAttribute(
+    "href",
+    "https://uxdamini-skills.pages.dev/"
+  );
+
+  // 打开右侧抽屉检查官方资源与源码状态、四要素与本机动图提示
+  await travelCard.locator(".recipe-tile__actions").getByRole("button", { name: "拆解", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("官方资源与源码状态");
+  await expect(drawer).toContainText("免费源码");
   await expect(drawer).toContainText("载体形态");
   await expect(drawer).toContainText(".local-cache/recipe-media/");
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
 
-  // 6. 底栏一键复制与筛选恢复
+  // 底栏一键复制与筛选恢复
   await travelCard.getByRole("button", { name: /复制 .* 的 AI 指令/ }).click();
   const copiedPrompt = await page.evaluate(() => navigator.clipboard.readText());
   expect(copiedPrompt).toContain("travel-language-switcher");
@@ -122,7 +99,6 @@ test("表达词典支持大白话反查、词袋拼装复制与方案抽屉双�
   expect(composed).toContain("高斯模糊交叉淡入");
   expect(composed).toContain("Apple HIG");
 
-  // 词条直跳方案深链自动弹出右侧抽屉，再从抽屉跳回词典高亮
   await page.locator('[data-term-id="blur-crossfade"]').getByRole("link", { name: /看案例：.*语言切换/ }).click();
   await expect(page).toHaveURL(/#\/recipes\/travel-language-switcher$/);
   const drawer = page.getByRole("dialog");
@@ -136,7 +112,7 @@ test("方案库与表达词典在桌面、平板和手机视口下均无横向�
   for (const route of ["recipes", "glossary"]) {
     await page.goto(`/#/${route}`);
     await expect(page.locator(".public-page")).toBeVisible();
-    for (const width of [1440, 900, 390]) {
+    for (const width of [1440, 1280, 900, 390]) {
       await page.setViewportSize({ width, height: 900 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),

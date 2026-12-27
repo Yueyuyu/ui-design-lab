@@ -1,14 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise,
   ArrowUpRight,
   BookOpenText,
+  Code,
   FilmStrip,
-  HandTap,
   MagnifyingGlass,
   Pause,
   Play,
-  SlidersHorizontal,
   Sparkle,
   WarningCircle,
   X
@@ -26,6 +24,13 @@ import { PublicPageHeading } from "./PublicPageHeading.jsx";
 import { LoadBoundary } from "./LoadBoundary.jsx";
 import "./public-pages.css";
 import "./recipes.css";
+
+const RESOURCE_KIND_LABELS = {
+  "live-demo": "官方在线体验",
+  "source-code": "免费源码",
+  skill: "免费 Skill",
+  product: "关联产品"
+};
 
 const demoComponentCache = new Map();
 
@@ -75,7 +80,7 @@ function LoopVideoFrame({ src, playing, title }) {
   return (
     <video
       ref={videoRef}
-      className="recipe-media-video"
+      className="recipe-media-fill"
       src={src}
       autoPlay={playing}
       loop
@@ -86,148 +91,125 @@ function LoopVideoFrame({ src, playing, title }) {
   );
 }
 
-function RecipeTile({ recipe, localMedia, globalAutoPlay, onOpenDetail, onNotify }) {
+function pickPrimaryAction(recipe) {
+  const live = recipe.resources?.find((item) => item.kind === "live-demo");
+  if (live) return { label: "打开官方在线体验", url: live.url, tone: "primary" };
+  const skill = recipe.resources?.find((item) => item.kind === "skill");
+  if (skill) return { label: "获取免费动效 Skill", url: skill.url, tone: "primary" };
+  if (recipe.source?.url) return { label: "前往 X 查看原视频", url: recipe.source.url, tone: "subtle" };
+  return null;
+}
+
+function pickFrameBadge(recipe, hasVideo, hasStatic) {
+  if (hasVideo) return { text: "动图循环", tone: "live" };
+  if (recipe.resources?.some((item) => item.kind === "live-demo")) {
+    return { text: "有官方体验 & 免费源码", tone: "live" };
+  }
+  if (recipe.resources?.some((item) => item.kind === "skill")) {
+    return { text: "有免费 AI 动效 Skill", tone: "accent" };
+  }
+  if (hasStatic) {
+    return { text: recipeStatusLabels[recipe.status] ?? "已定稿", tone: "accent" };
+  }
+  return { text: "视频参考 · 可放本机录屏", tone: "neutral" };
+}
+
+function RecipeTile({ recipe, localMedia, onOpenDetail, onNotify }) {
   const LazyDemo = getLazyDemo(recipe);
   const agentPrompt = useMemo(() => buildRecipeAgentPrompt(recipe), [recipe]);
-  const videoOrGif = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
+  const media = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
+  const [playing, setPlaying] = useState(true);
 
-  const [mode, setMode] = useState(() => (videoOrGif ? "media" : LazyDemo ? "demo" : "static"));
-  const [userPaused, setUserPaused] = useState(false);
-  const [userTookOver, setUserTookOver] = useState(false);
-
-  useEffect(() => {
-    if (localMedia && !userTookOver) {
-      setMode("media");
-    }
-  }, [localMedia, userTookOver]);
-
-  const isPlaying = globalAutoPlay && !userPaused && !userTookOver;
-
-  const handleInteract = () => {
-    if (!userTookOver) {
-      setUserTookOver(true);
-    }
-  };
-
-  const togglePlay = () => {
-    if (userTookOver) {
-      setUserTookOver(false);
-      setUserPaused(false);
-      return;
-    }
-    setUserPaused((value) => !value);
-  };
-
-  const canPlayPause = mode === "demo" || (mode === "media" && videoOrGif?.kind === "video");
+  const isVideo = media?.kind === "video";
+  const hasMedia = Boolean(media);
+  const hasStatic = !hasMedia && !LazyDemo && Boolean(recipe.previewUrl);
+  const badge = pickFrameBadge(recipe, isVideo, hasStatic);
+  const primaryAction = pickPrimaryAction(recipe);
 
   return (
     <article className="recipe-tile" data-recipe-id={recipe.id} id={`recipe-${recipe.id}`}>
-      <div className="recipe-frame" data-mode={mode}>
+      <div className="recipe-frame" data-kind={hasMedia ? "media" : LazyDemo ? "demo" : hasStatic ? "static" : "editorial"}>
         <div className="recipe-frame__hud">
-          <span className={`recipe-frame__pill ${isPlaying ? "is-live" : ""}`}>
-            {mode === "media" ? (
-              <>
-                <FilmStrip size={13} weight="fill" aria-hidden="true" />
-                <span>{videoOrGif?.kind === "video" && !isPlaying ? "动图已暂停" : "动图循环"}</span>
-              </>
-            ) : mode === "demo" ? (
-              userTookOver ? (
-                <>
-                  <HandTap size={13} weight="fill" aria-hidden="true" />
-                  <span>手动试玩中</span>
-                </>
-              ) : isPlaying ? (
-                <>
-                  <i className="recipe-live-dot" aria-hidden="true" />
-                  <span>动图演示 · 点击可直接互动</span>
-                </>
-              ) : (
-                <>
-                  <HandTap size={13} aria-hidden="true" />
-                  <span>已暂停 · 可直接点击互动</span>
-                </>
-              )
+          <span className="recipe-frame__pill" data-tone={badge.tone}>
+            {isVideo ? (
+              <FilmStrip size={13} weight="fill" aria-hidden="true" />
             ) : (
-              <>
-                <Sparkle size={13} weight="fill" aria-hidden="true" />
-                <span>{recipeStatusLabels[recipe.status] ?? "静态基准稿"}</span>
-              </>
+              <Sparkle size={13} weight="fill" aria-hidden="true" />
             )}
+            <span>{badge.text}</span>
           </span>
 
           <div className="recipe-frame__tools">
-            {videoOrGif && LazyDemo && (
-              <button
-                type="button"
-                className="recipe-hud-btn"
-                onClick={() => {
-                  const next = mode === "media" ? "demo" : "media";
-                  setMode(next);
-                  setUserTookOver(next === "demo");
-                }}
-              >
-                {mode === "media" ? "切到试玩" : "切回动图"}
-              </button>
+            {recipe.palette?.length > 0 && !hasMedia && (
+              <span className="recipe-palette" aria-hidden="true">
+                {recipe.palette.map((color) => (
+                  <i key={color} style={{ backgroundColor: color }} />
+                ))}
+              </span>
             )}
 
-            {canPlayPause && (
+            {isVideo && (
               <button
                 type="button"
                 className="recipe-hud-icon"
-                aria-label={
-                  userTookOver
-                    ? `恢复 ${recipe.title} 自动演示`
-                    : isPlaying
-                      ? `暂停 ${recipe.title} 自动演示`
-                      : `播放 ${recipe.title} 自动演示`
-                }
-                title={userTookOver ? "恢复自动演示" : isPlaying ? "暂停演示" : "开始自动演示"}
-                onClick={togglePlay}
+                aria-label={playing ? `暂停 ${recipe.title} 动图` : `播放 ${recipe.title} 动图`}
+                onClick={() => setPlaying((value) => !value)}
               >
-                {userTookOver ? (
-                  <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" />
-                ) : isPlaying ? (
-                  <Pause size={14} weight="fill" aria-hidden="true" />
-                ) : (
-                  <Play size={14} weight="fill" aria-hidden="true" />
-                )}
+                {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
               </button>
             )}
-
-            <button
-              type="button"
-              className="recipe-hud-btn"
-              onClick={() => onOpenDetail(recipe.id)}
-              aria-label={`查看 ${recipe.title} 拆解与指令`}
-            >
-              <SlidersHorizontal size={13} weight="bold" aria-hidden="true" />
-              <span>拆解</span>
-            </button>
           </div>
         </div>
 
-        <div className="recipe-frame__viewport">
-          {mode === "media" && videoOrGif ? (
-            videoOrGif.kind === "video" ? (
-              <LoopVideoFrame src={videoOrGif.url} playing={isPlaying} title={recipe.title} />
+        <div className="recipe-frame__body">
+          {hasMedia ? (
+            isVideo ? (
+              <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} />
             ) : (
-              <img className="recipe-media-gif" src={videoOrGif.url} alt={`${recipe.title} 动图预览`} loading="lazy" />
+              <img className="recipe-media-fill" src={media.url} alt={`${recipe.title} 动图预览`} loading="lazy" />
             )
-          ) : mode === "demo" && LazyDemo ? (
+          ) : LazyDemo ? (
             <div className="recipe-frame__demo-slot">
               <LoadBoundary>
-                <Suspense fallback={<div className="recipe-stage-loading" role="status">正在加载动图演示…</div>}>
-                  <LazyDemo autoPlay={isPlaying} onInteract={handleInteract} />
+                <Suspense fallback={<div className="recipe-stage-loading" role="status">正在加载交互演示…</div>}>
+                  <LazyDemo />
                 </Suspense>
               </LoadBoundary>
             </div>
-          ) : (
+          ) : hasStatic ? (
             <div className="recipe-frame__static-slot">
-              {recipe.previewUrl ? (
-                <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} loading="lazy" />
-              ) : (
-                <div className="recipe-stage-loading">暂无可视化预览</div>
-              )}
+              <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} loading="lazy" />
+            </div>
+          ) : (
+            <div className="recipe-editorial">
+              <div className="recipe-editorial__copy">
+                {recipe.source.postExcerpt ? (
+                  <p className="recipe-editorial__quote">“{recipe.source.postExcerpt}”</p>
+                ) : null}
+                <p className="recipe-editorial__summary">{recipe.summary}</p>
+                <div className="recipe-editorial__tags">
+                  {(recipe.tags ?? []).slice(0, 5).map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="recipe-editorial__foot">
+                {primaryAction ? (
+                  <a
+                    className={`recipe-editorial__cta recipe-editorial__cta--${primaryAction.tone}`}
+                    href={primaryAction.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span>{primaryAction.label}</span>
+                    <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+                  </a>
+                ) : null}
+                <span className="recipe-editorial__drop">
+                  本机放 <code>{recipe.id}.mp4</code> 自动循环播放
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -317,6 +299,31 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
 
         <div className="recipe-drawer__body">
           <p className="recipe-drawer__summary">{recipe.summary}</p>
+
+          {recipe.resources?.length > 0 && (
+            <section className="recipe-resources" aria-label="官方资源与源码状态">
+              <h3>
+                <Code size={15} weight="bold" aria-hidden="true" />
+                官方资源与源码状态
+              </h3>
+              <ul>
+                {recipe.resources.map((res) => (
+                  <li key={`${res.kind}-${res.label}`}>
+                    <div>
+                      <span className="recipe-resource-tag" data-kind={res.kind}>
+                        {RESOURCE_KIND_LABELS[res.kind] ?? res.kind}
+                      </span>
+                      <strong>{res.label}</strong>
+                      <small>{res.access}</small>
+                    </div>
+                    <a href={res.url} target="_blank" rel="noreferrer" className="public-button public-button--small">
+                      前往 <ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="recipe-source">
             <div className="recipe-source__row">
@@ -419,8 +426,8 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
           </div>
 
           <p className="recipe-local-tip">
-            本机替换原帖动图：将 <code>{recipe.id}.mp4</code> / <code>.webm</code> / <code>.gif</code> 放入{" "}
-            <code>.local-cache/recipe-media/</code>，刷新即自动以无声动图框循环播放（不提交至公开仓库）。
+            本机动图框用法：将录屏或动图命名为 <code>{recipe.id}.mp4</code>（或 <code>.webm</code> / <code>.gif</code> / <code>.png</code>）放到{" "}
+            <code>.local-cache/recipe-media/</code>，刷新即在画廊里原汁原味无声循环播放（不会提交到公开仓库）。
           </p>
         </div>
       </aside>
@@ -431,7 +438,6 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
 export function RecipeGallery({ recipeId = null, onNotify }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [globalAutoPlay, setGlobalAutoPlay] = useState(true);
   const [drawerRecipeId, setDrawerRecipeId] = useState(recipeId);
   const localMediaMap = useLocalRecipeMedia();
 
@@ -486,7 +492,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       <PublicPageHeading
         id="recipes-title"
         title="交互与视觉方案库"
-        description="像逛动图墙一样浏览微交互与视觉灵感——画框自动循环演示，点击即可亲自试玩或展开右侧拆解与 AI 描述。"
+        description="统一 16:10 动图与参考画框——直达官方在线体验与免费资源，放进本机录屏即刻循环播放，点开抽屉一键复制四要素 AI 描述。"
       />
 
       <div className="recipes-toolbar">
@@ -505,32 +511,20 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
           ))}
         </div>
 
-        <div className="recipes-toolbar__right">
-          <button
-            type="button"
-            className="public-button public-button--small recipes-autoplay-btn"
-            aria-pressed={globalAutoPlay}
-            onClick={() => setGlobalAutoPlay((value) => !value)}
-          >
-            {globalAutoPlay ? <Pause size={15} weight="fill" aria-hidden="true" /> : <Play size={15} weight="fill" aria-hidden="true" />}
-            <span>{globalAutoPlay ? "暂停全墙演示" : "恢复自动演示"}</span>
-          </button>
-
-          <label className="catalog-search recipes-search">
-            <MagnifyingGlass size={20} aria-hidden="true" />
-            <input
-              aria-label="搜索交互方案"
-              placeholder="搜关键词、作者、动效手法…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            {query ? (
-              <button type="button" aria-label="清除方案搜索" onClick={() => setQuery("")}>
-                <X size={16} aria-hidden="true" />
-              </button>
-            ) : null}
-          </label>
-        </div>
+        <label className="catalog-search recipes-search">
+          <MagnifyingGlass size={20} aria-hidden="true" />
+          <input
+            aria-label="搜索交互方案"
+            placeholder="搜关键词、作者、动效手法…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query ? (
+            <button type="button" aria-label="清除方案搜索" onClick={() => setQuery("")}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          ) : null}
+        </label>
       </div>
 
       {visibleRecipes.length > 0 ? (
@@ -540,7 +534,6 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
               key={recipe.id}
               recipe={recipe}
               localMedia={localMediaMap[recipe.id] ?? null}
-              globalAutoPlay={globalAutoPlay}
               onOpenDetail={setDrawerRecipeId}
               onNotify={onNotify}
             />
@@ -564,7 +557,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
 
       <footer className="catalog-footer">
         <p>
-          支持双模片源：将 <code>&lt;id&gt;.mp4/.webm/.gif</code> 放入本机 <code>.local-cache/recipe-media/</code> 即可直接以无声动图框循环播放，也可保留原创交互 Demo 自动演示。
+          本机动图目录：<code>.local-cache/recipe-media/&lt;id&gt;.mp4/.webm/.gif</code>（本地自动循环播放，不推送公开 Git 仓库）。
         </p>
         <a href="#/glossary">
           用表达词典拼装 UI 需求 <ArrowUpRight size={16} aria-hidden="true" />
