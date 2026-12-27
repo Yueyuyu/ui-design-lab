@@ -1,4 +1,4 @@
-/* 四个公共路由共享页头，进入套系后仍使用套系自己的外壳。 */
+/* 公共路由共享页头，进入套系后仍使用套系自己的外壳。 */
 .lab-public-header[data-view] {
   display:grid;
   height:176px;
@@ -16,7 +16,7 @@
 .lab-public-brand strong { font-size:30px; font-weight:700; line-height:1.2; letter-spacing:-.025em; white-space:nowrap; }
 .lab-public-brand small { display:block; color:#667184; font-size:18px; line-height:1.5; letter-spacing:.025em; }
 .lab-public-header[data-view] nav { display:flex; flex-wrap:nowrap; justify-content:center; gap:4px; padding:7px; border:0; border-radius:999px; background:#f0f1f3; }
-.lab-public-header[data-view] nav a { display:flex; align-items:center; justify-content:center; min-height:52px; padding:12px 28px; color:#465264; text-decoration:none; font-size:18px; font-weight:500; line-height:1.5; border-radius:999px; white-space:nowrap; transition:background-color 140ms,color 140ms; }
+.lab-public-header[data-view] nav a { display:flex; align-items:center; justify-content:center; min-height:50px; padding:10px 20px; color:#465264; text-decoration:none; font-size:17px; font-weight:500; line-height:1.5; border-radius:999px; white-space:nowrap; transition:background-color 140ms,color 140ms; }
 .lab-public-header[data-view] nav a:hover { background:#e4e7ec; color:#202936; }
 .lab-public-header[data-view] nav a[aria-current="page"] { color:#fff; background:#242d38; box-shadow:none; font-weight:600; }
 .public-repository { display:inline-flex; justify-self:end; align-items:center; gap:10px; padding:10px 0 10px 10px; color:#364254; text-decoration:none; font-size:21px; line-height:1.5; font-weight:500; white-space:nowrap; border-radius:6px; }
@@ -25,19 +25,19 @@
 .lab-public-brand:focus-visible,
 .lab-public-header[data-view] nav a:focus-visible,
 .public-repository:focus-visible { outline:2px solid #345fe5; outline-offset:4px; }
-@media(max-width:1250px) {
-  .lab-public-header[data-view] { height:136px; grid-template-columns:auto 1fr auto; gap:20px; padding-inline:32px; }
+@media(max-width:1360px) {
+  .lab-public-header[data-view] { height:136px; grid-template-columns:auto 1fr auto; gap:18px; padding-inline:32px; }
   .lab-public-brand { gap:12px; }
-  .lab-public-brand strong { font-size:25px; }
-  .lab-public-brand small { font-size:15px; }
-  .lab-public-brand > svg { width:38px; height:38px; }
+  .lab-public-brand strong { font-size:24px; }
+  .lab-public-brand small { font-size:14px; }
+  .lab-public-brand > svg { width:36px; height:36px; }
   .lab-public-header[data-view] nav { justify-self:center; }
-  .lab-public-header[data-view] nav a { min-height:46px; padding:10px 18px; font-size:16px; }
+  .lab-public-header[data-view] nav a { min-height:44px; padding:9px 14px; font-size:15px; }
   .public-repository { gap:7px; font-size:17px; }
 }
-@media(max-width:1000px) {
+@media(max-width:1080px) {
   .lab-public-header[data-view] { height:auto; min-height:156px; grid-template-columns:1fr auto; gap:20px; padding-block:22px 18px; }
-  .lab-public-header[data-view] nav { grid-column:1 / -1; grid-row:2; justify-self:start; }
+  .lab-public-header[data-view] nav { grid-column:1 / -1; grid-row:2; justify-self:start; max-width:100%; }
   .public-repository { grid-column:2; grid-row:1; }
 }
 @media(max-width:700px) {
@@ -46,8 +46,8 @@
   .lab-public-brand > svg { width:32px; height:32px; }
   .lab-public-brand strong { font-size:21px; }
   .lab-public-brand small { font-size:13px; line-height:1.4; }
-  .lab-public-header[data-view] nav { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; padding:4px; }
-  .lab-public-header[data-view] nav a { min-height:44px; padding:9px 3px; font-size:14px; font-weight:500; }
+  .lab-public-header[data-view] nav { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px; border-radius:16px; }
+  .lab-public-header[data-view] nav a { min-height:44px; padding:8px 6px; font-size:14px; font-weight:500; border-radius:12px; }
   .public-repository { padding:8px; }
   .public-repository > span,
   .public-repository > svg:last-child { display:none; }
@@ -55,7 +55,7 @@
 }
 @media(max-width:360px) {
   .lab-public-header[data-view] { padding-inline:12px; gap:16px; }
-  .lab-public-header[data-view] nav a { font-size:13px; }
+  .lab-public-header[data-view] nav a { font-size:13px; padding:8px 4px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .lab-public-header[data-view] nav a { transition:none; }

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "apple-bento-widgets",
+  "title": "北欧 / Apple 极简移动端小组件墙",
+  "subtitle": "Minimalist iOS-Inspired Bento Widgets",
+  "category": "widget-bento",
+  "status": "interactive",
+  "recordedOn": "2026-12-27",
+  "summary": "浅灰画布衬托 22px 大圆角纯白卡片，把温控刻度盘、三段外卖进度、五星评价、AA 分账、换色商品卡、验证码与语音波形装进克制的高级感网格。",
+  "tags": ["Bento Grid", "Apple 极简", "小组件", "等宽数字", "径向刻度", "即时重算"],
+  "anatomy": {
+    "carrier": "紧凑排布的多比例移动端小组件便当盒网格（1×1 与 2×1 卡片组合）",
+    "surface": "极浅中性灰底（#F2F3F5）+ 纯白大圆角卡片（20–24px）+ 1px 极细边线与柔光扩散投影；黑色主胶囊配克制语义色（暖橙、鲜绿、电蓝、暖黄）",
+    "trigger": "点击 +/- 调温、推进外卖配送阶段、点选五星评价、点击 +/- 增减 AA 聚餐人数、切换水壶颜色圆点、一键填入验证码、播放音频波形",
+    "motion": "等宽数字平滑跳变、径向刻度弧线同步高亮、星星错峰弹跳点亮、头像入场弹性展开与波形律动"
+  },
+  "promptSnippet": "请构建一组 Apple / 北欧极简风格的移动端小组件 Bento 墙：使用极浅中性灰画布（#F2F3F5）搭配纯白大圆角卡片（22px）、极淡描边和柔和环境投影；大号指标数字全面开启 font-variant-numeric: tabular-nums 保证跳变不晃动，主操作按钮用高对比纯黑胶囊，彩色仅克制点缀在状态上（温控暖橙、送达绿、评分暖黄、进度电蓝）；每个状态变化都提供连续流畅的局部过渡反馈。",
+  "avoid": [
+    "不要把卡片底色做成花哨渐变，保持 90% 纯白与中性灰克制感",
+    "不要忘了给跳动数字加 tabular-nums，否则每次加减整行会左右抖动",
+    "不要在单个小组件内塞超过一个核心任务"
+  ],
+  "relatedTerms": [
+    "bento-grid",
+    "soft-card-minimalism",
+    "tabular-nums",
+    "type-scale",
+    "semantic-accent-restraint",
+    "spring-physics",
+    "stagger-reveal"
+  ],
+  "source": {
+    "author": "Harshit",
+    "handle": "@oiharshit",
+    "platform": "X",
+    "url": "https://x.com/oiharshit/status/2135232713632395650",
+    "postExcerpt": "Opus 5.6 is genuinely unreal — You can literally one-shot mobile components like these in code now.",
+    "capturedOn": "2026-12-27",
+    "attributionNote": "视觉布局与组件编排灵感来自 Harshit (@oiharshit) 在 X 发布的展示视频；本页全部小组件、径向刻度盘与水壶矢量图均为纯原创 React/SVG 实现，不复用原视频或第三方产品素材。"
+  },
+  "hasDemo": true,
+  "notes": "全部 6 张代表小组件都支持真实交互：调温刻度盘、三段外卖状态推进、五星评价反馈、AA 分账动态重算、水壶色点换色 + OTP 验证码填充、动态音频波形条。"
+}

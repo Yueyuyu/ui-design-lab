@@ -11,9 +11,15 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => { expect(page.__appErrors).toEqual([]); });
 test("目录选型、全量搜索及直接比较", async ({ page }) => { await catalogFlow(driver(page)); });
 test("手机导航、目录和比较入口", async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); await catalogFlow(driver(page)); });
-test("三个公共导航有独立页面、选中态和可刷新地址", async ({ page }) => {
+test("五个公共导航有独立页面、选中态和可刷新地址", async ({ page }) => {
   await page.goto("/#/systems");
-  for (const [label, route, heading] of [["使用方式", "usage", "使用方式"], ["同场景对比", "compare", "月度经营复盘"], ["设计系统", "systems", "探索设计体系"]]) {
+  for (const [label, route, heading] of [
+    ["交互方案", "recipes", "交互与视觉方案库"],
+    ["表达词典", "glossary", "UI 表达词典与设计语言速查"],
+    ["使用方式", "usage", "使用方式"],
+    ["同场景对比", "compare", "月度经营复盘"],
+    ["设计系统", "systems", "探索设计体系"]
+  ]) {
     const link = page.getByRole("navigation", { name: "首页导航" }).getByRole("link", { name: label, exact: true });
     await link.click();
     await expect(page).toHaveURL(new RegExp("#\\/" + route + "$"));

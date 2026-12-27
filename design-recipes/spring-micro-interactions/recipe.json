@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "id": "spring-micro-interactions",
+  "title": "物理弹簧微交互多卡片墙",
+  "subtitle": "Physics-Based Spring Micro-interactions",
+  "category": "motion-system",
+  "status": "interactive",
+  "recordedOn": "2026-12-27",
+  "summary": "用物理弹簧回弹、错峰卡包展开、长按进度填充与细链悬吊单摆价签，彻底告别机械匀速和无意义霓虹发光的 AI 模板动效。",
+  "tags": ["弹簧物理", "微交互", "卡包展开", "长按确认", "悬吊单摆", "共享滑块"],
+  "anatomy": {
+    "carrier": "暖石白画布上的多卡片交互矩阵（皮质卡包、付款小票、长按领奖 + 悬吊价签、柱状图与能耗切换）",
+    "surface": "纯白细边卡片与高对比深炭黑卡片混排，低饱和暖底衬托克制语义高亮（翡翠绿、钴蓝、暖琥珀），拒绝全局发光",
+    "trigger": "点击隐藏余额、展开/收起卡组、点击票号即时复制、长按领取奖励、拨动悬吊价签、点击 Today/Week 切换图表",
+    "motion": "阻尼弹簧曲线（spring overshoot）、错峰扇形展开（stagger）、共享滑块位移、单摆物理角速度衰减"
+  },
+  "promptSnippet": "请用物理弹簧手感（spring physics）实现一组高质感微交互卡片，禁止生硬 linear/默认 ease-in-out 和无意义霓虹发光：1) 卡包支持点击一键模糊隐藏金额，卡组支持错峰弹性展开与收拢；2) 付款小票点击票号原地弹跳切换 Copied ✓ 反馈；3) 奖励按钮支持长按按住填充进度并触发微粒确认；4) 细金链悬吊价签支持鼠标拨动或点击后的真实阻尼单摆回弹；5) 周期切换使用共享滑块胶囊，联动柱状图与等宽数字平滑过渡。",
+  "avoid": [
+    "不要使用呆板匀速缓动或给整张卡片加廉价外发光",
+    "不要让所有卡片同时持续循环晃动，动效只响应用户交互",
+    "不要忽略 prefers-reduced-motion 降级"
+  ],
+  "relatedTerms": [
+    "spring-physics",
+    "stagger-reveal",
+    "shared-layout-transition",
+    "micro-interaction",
+    "tabular-nums",
+    "semantic-accent-restraint"
+  ],
+  "source": {
+    "author": "Damini Maurya",
+    "handle": "@UxDamini_",
+    "platform": "X",
+    "url": "https://x.com/UxDamini_/status/2135281498672832800",
+    "postExcerpt": "Tired of AI-generated UI animations that all look the same? Physics-based spring animations, smooth natural transitions, realistic cursor interactions.",
+    "capturedOn": "2026-12-27",
+    "attributionNote": "交互灵感与卡片组合结构源自 Damini Maurya (@UxDamini_) 在 X 发布的动效演示视频；本页 Demo 为纯原创 React + CSS/物理方程代码复刻，不包含原视频、第三方字体或专有素材。"
+  },
+  "hasDemo": true,
+  "notes": "本页复刻了原演示墙中最具代表性的 4 个物理交互模块（卡包叠层与隐身金额、付款小票复制反馈、长按领奖与阻尼单摆价签、Today/Week 运动与节能曲线切换），全部可直接点击或长按试玩。"
+}

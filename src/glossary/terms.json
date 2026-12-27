@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "updatedOn": "2026-12-27",
+  "categories": [
+    { "id": "motion", "label": "动效与手感", "description": "决定交互是否自然顺滑、告别生硬 AI 味的关键表达。" },
+    { "id": "layout", "label": "布局与密度", "description": "控制页面骨架、留白呼吸感与视线第一落点。" },
+    { "id": "surface", "label": "材质与风格", "description": "表达表面质感、圆角投影、拟物度与氛围细节。" },
+    { "id": "typography", "label": "排版与数字", "description": "用字阶、等宽数字和克制色彩建立清晰主次。" },
+    { "id": "component", "label": "高频交互组件", "description": "叫得出名字、一说 AI 就能对齐形态的常用控件。" }
+  ],
+  "terms": [
+    {
+      "id": "spring-physics",
+      "category": "motion",
+      "term": "物理弹簧动效",
+      "en": "Spring Physics",
+      "plain": "动作不要像机器人那样匀速起停，要有点弹性、自然减速和轻微回弹。",
+      "when": "按钮点击、卡片展开、拖拽归位、悬吊徽章、数字或浮层切换。",
+      "prompt": "交互动效使用物理弹簧曲线（spring physics，带轻微自然过冲与阻尼回弹），避免机械感 linear 或呆板的默认 ease-in-out。",
+      "avoid": "避免整页到处乱弹导致眩晕，也必须响应 prefers-reduced-motion。",
+      "relatedRecipes": ["spring-micro-interactions", "apple-bento-widgets"]
+    },
+    {
+      "id": "blur-crossfade",
+      "category": "motion",
+      "term": "高斯模糊交叉淡入",
+      "en": "Blur Cross-fade",
+      "plain": "文字或状态切换时不要生硬闪一下换掉，而是轻微虚化后柔和过渡成新内容。",
+      "when": "语言切换、标题更新、卡片状态文案切换、隐藏/显示金额。",
+      "prompt": "文本与状态切换使用 200–280ms 的高斯模糊交叉淡入淡出（filter: blur + opacity），取代生硬的瞬时替换。",
+      "avoid": "模糊半径控制在 4–8px 且时长短促，太慢会显得迟钝。",
+      "relatedRecipes": ["travel-language-switcher", "spring-micro-interactions"]
+    },
+    {
+      "id": "stagger-reveal",
+      "category": "motion",
+      "term": "错峰入场 / 扇形展开",
+      "en": "Staggered Reveal",
+      "plain": "多个选项或卡片不要同时“啪”一下一起蹦出来，要按 30–50ms 间隔依次跟上。",
+      "when": "卡包叠层展开、五星逐颗点亮、菜单项依次出现、列表刷新。",
+      "prompt": "成组元素展开或点亮时采用 35–55ms 错峰延迟（stagger），形成连贯的先后节奏感。",
+      "avoid": "条目超过 8 个时总耗时封顶在 350ms 内，避免让用户干等。",
+      "relatedRecipes": ["spring-micro-interactions", "apple-bento-widgets"]
+    },
+    {
+      "id": "shared-layout-transition",
+      "category": "motion",
+      "term": "共享滑块过渡",
+      "en": "Shared Element / Sliding Pill",
+      "plain": "切换 Tab 或胶囊按钮时，选中底色块像物理滑块一样滑过去，而不是旧的消失新的出现。",
+      "when": "Today/Week 切换、月付/终身切换、主题和列数分段开关。",
+      "prompt": "分段控件与 Tab 的高亮背景使用连续滑动的共享指示块（sliding pill），保持平滑位移过渡。",
+      "avoid": "不要同时叠加强烈缩放和变色，滑块位移动作本身就够清楚。",
+      "relatedRecipes": ["spring-micro-interactions", "travel-language-switcher"]
+    },
+    {
+      "id": "micro-interaction",
+      "category": "motion",
+      "term": "微交互反馈",
+      "en": "Micro-interaction",
+      "plain": "点击复制、长按确认、点赞、开关切换时，给一个即刻、克制又让人舒心的局部反馈。",
+      "when": "复制单号变 Copied ✓、长按进度条填满领取、点赞计数弹跳。",
+      "prompt": "关键操作点补齐即刻局部反馈（如复制切换成功胶囊、长按填充进度、状态完成对勾动画），让每次操作都有确认感。",
+      "avoid": "不要为无意义元素加持续循环动画或浮夸全屏弹窗。",
+      "relatedRecipes": ["spring-micro-interactions", "apple-bento-widgets", "travel-language-switcher"]
+    },
+    {
+      "id": "bento-grid",
+      "category": "layout",
+      "term": "便当盒布局",
+      "en": "Bento Grid",
+      "plain": "像苹果发布会或手机小组件墙那样，把不同尺寸的圆角卡片工整拼成一块块。",
+      "when": "个人仪表盘、功能亮点墙、移动端小组件集合、多指标总览。",
+      "prompt": "采用模块化便当盒网格（Bento Grid），通过 1×1、2×1、1×2 等不同跨度卡片建立视觉节奏，并统一外边距与大圆角。",
+      "avoid": "每个格子只放 1 个核心重点，塞太多信息会退化成杂乱报表。",
+      "relatedRecipes": ["apple-bento-widgets", "spring-micro-interactions"]
+    },
+    {
+      "id": "density-whitespace",
+      "category": "layout",
+      "term": "信息密度与留白",
+      "en": "Density & Whitespace",
+      "plain": "画面太挤喘不过气，或者太空显得廉价空洞，需要明确偏紧凑工具还是偏舒展阅读。",
+      "when": "决定任何页面的呼吸感、卡片内边距和列表行高之前。",
+      "prompt": "明确留白与密度策略：效率列表区保持紧凑扫描节奏，核心卡片和头部留足呼吸空间，用间距分组而不是到处画框。",
+      "avoid": "不要靠把所有字号缩到 10px 以下来制造“紧凑”。",
+      "relatedRecipes": ["apple-bento-widgets", "travel-language-switcher"]
+    },
+    {
+      "id": "visual-hierarchy",
+      "category": "layout",
+      "term": "视觉层级",
+      "en": "Visual Hierarchy",
+      "plain": "一眼分出主角和配角，不要满屏粗体、满屏彩色按钮，让人不知道先看哪。",
+      "when": "所有页面！尤其是一眼要看到总金额、主状态或唯一主操作按钮的场景。",
+      "prompt": "建立清晰的 3 级视觉层级：唯一高对比主信息（大字号/高对比色）→ 清晰二级说明 → 弱化辅助元数据，每屏只保留一个强主按钮。",
+      "avoid": "避免同屏出现三个以上同等强度的彩色实心按钮。",
+      "relatedRecipes": ["spiral-subscription-calendar", "apple-bento-widgets"]
+    },
+    {
+      "id": "progressive-disclosure",
+      "category": "layout",
+      "term": "渐进式呈现",
+      "en": "Progressive Disclosure",
+      "plain": "默认只露最常用的 20% 选项，高级配置和次要入口收进折叠区或悬浮菜单里。",
+      "when": "设置项较多、筛选条件多、或者不想让顶栏堆满按钮的界面。",
+      "prompt": "遵循渐进式呈现：默认只展示主操作与高频状态，次要配置收纳在悬浮菜单、抽屉或可展开区，避免顶栏按钮过载。",
+      "avoid": "不要把高频必用按钮藏进二级折叠菜单里。",
+      "relatedRecipes": ["travel-language-switcher"]
+    },
+    {
+      "id": "master-detail",
+      "category": "layout",
+      "term": "主从联动视图",
+      "en": "Master-Detail / Linked View",
+      "plain": "上面看全局日历或列表，下面看明细；点或滚其中一边，另一边自动同步高亮。",
+      "when": "订阅日历 + 待扣款列表、左侧列表 + 右侧详情、图表 + 表格联动。",
+      "prompt": "使用上下或左右主从联动结构：概览视图与明细列表共享选中和高亮状态，滚动或点击任一侧时另一侧同步响应。",
+      "avoid": "切换选中项时不要整页闪烁或重置列表滚动位置。",
+      "relatedRecipes": ["spiral-subscription-calendar"]
+    },
+    {
+      "id": "tactile-skeuomorphism",
+      "category": "surface",
+      "term": "现代轻拟物",
+      "en": "Tactile / Neo-skeuomorphism",
+      "plain": "整体保持现代极简干净，但关键物件带一点真实物理质感（比如线圈本、皮质卡槽、实体按键阴影）。",
+      "when": "日历、卡包、硬件控制盘、想做出“让人想摸一下”的记忆点时。",
+      "prompt": "在干净现代的浅色底上局部引入现代轻拟物细节（如金属线圈环、多层柔光投影、细腻内高光与实体材质隐喻），提升触感与辨识度。",
+      "avoid": "克制在 1 个主角物件上使用，避免满屏厚重复古渐变与重阴影。",
+      "relatedRecipes": ["spiral-subscription-calendar", "spring-micro-interactions"]
+    },
+    {
+      "id": "soft-card-minimalism",
+      "category": "surface",
+      "term": "极简轻卡片风",
+      "en": "Soft Card Minimalism",
+      "plain": "浅灰画布衬托纯白大圆角卡片，边线极淡、阴影很柔，看着像苹果或北欧设计。",
+      "when": "移动端小组件、个人效率工具、健康/理财/生活服务类界面。",
+      "prompt": "采用极浅中性灰画布（#F2F3F5）+ 纯白大圆角卡片（20–24px）+ 1px 极细淡边线与扩散柔光阴影，减少视觉噪音。",
+      "avoid": "纯白底上再放纯白无边卡片会糊成一片，画布和表面需要轻微明度差。",
+      "relatedRecipes": ["apple-bento-widgets", "spiral-subscription-calendar"]
+    },
+    {
+      "id": "atmospheric-watermark",
+      "category": "surface",
+      "term": "氛围背景水印",
+      "en": "Atmospheric Watermark",
+      "plain": "在卡片空白角落淡淡垫一层低透明度的剪影或纹理，增添情绪感但绝不挡文字。",
+      "when": "语言/地区切换、天气卡片、空状态、成就奖励卡片。",
+      "prompt": "在卡片留白角落叠加 10%–18% 低透明度的主题剪影或纹理水印，并配合径向渐隐遮罩保证前景文字高对比可读。",
+      "avoid": "严禁让背景图案穿过正文字体导致可读性下降。",
+      "relatedRecipes": ["travel-language-switcher", "spring-micro-interactions"]
+    },
+    {
+      "id": "edge-fade-mask",
+      "category": "surface",
+      "term": "边缘渐隐遮罩",
+      "en": "Edge Fade Mask",
+      "plain": "滚动列表上下边缘不要像刀切一样生硬截断，而是柔和淡出融入背景。",
+      "when": "固定高度的可滚动账单列表、横向标签栏、日志流或时间线。",
+      "prompt": "可滚动容器的上下（或左右）边缘应用 CSS mask-image 渐隐遮罩，消除内容被硬切截断的生硬感。",
+      "avoid": "遮罩渐变区控制在 16–28px，太宽会让首尾两行看不清。",
+      "relatedRecipes": ["spiral-subscription-calendar"]
+    },
+    {
+      "id": "translucent-surface",
+      "category": "surface",
+      "term": "克制半透明浮层",
+      "en": "Restrained Translucency",
+      "plain": "顶栏或浮层带一点通透层次感，但正文区稳稳当当可读，不做花哨玻璃拟态。",
+      "when": "悬浮工具条、桌面侧栏、模态遮罩与轻量浮层。",
+      "prompt": "仅在次级浮层与导航外壳使用克制的浅半透明与柔阴影交代前后层级，正文阅读区保持纯实底色与稳定对比度。",
+      "avoid": "不要把高饱和彩虹渐变垫在磨砂玻璃底下，既刺眼又显模板味。",
+      "relatedRecipes": ["travel-language-switcher"]
+    },
+    {
+      "id": "tabular-nums",
+      "category": "typography",
+      "term": "等宽数字",
+      "en": "Tabular Numerals (tabular-nums)",
+      "plain": "金额、倒计时、温度、进度百分比变动时，每个数字占一样宽，整行不会左右晃动或乱抖。",
+      "when": "所有金额、百分比、时钟、计数器、日历日期、数据表格数字。",
+      "prompt": "所有动态数值、金额、进度百分比和日历数字开启 font-variant-numeric: tabular-nums，保证数字跳动和列对齐绝对稳定。",
+      "avoid": "长篇自然段落正文无需强制等宽，集中在指标与数值区即可。",
+      "relatedRecipes": ["apple-bento-widgets", "spiral-subscription-calendar", "spring-micro-interactions"]
+    },
+    {
+      "id": "type-scale",
+      "category": "typography",
+      "term": "排版字阶与字重对比",
+      "en": "Type Scale & Weight Contrast",
+      "plain": "不靠花花绿绿的颜色，单靠大号粗体数字配小号浅灰副标题，就能撑起高级感。",
+      "when": "数据概览头部、订阅总金额、设置页标题与描述。",
+      "prompt": "用清晰的字号字重阶梯建立质感：核心指标用紧凑字距的大号粗体，辅助说明用 12–13px 弱化灰字，正文保持 14–16px 舒适行高。",
+      "avoid": "不要在一张卡片里混用超过 3 种字号或 2 套字体家族。",
+      "relatedRecipes": ["spiral-subscription-calendar", "apple-bento-widgets", "rounded-brush-wordmark"]
+    },
+    {
+      "id": "semantic-accent-restraint",
+      "category": "typography",
+      "term": "语义色克制点缀",
+      "en": "Semantic Accent Restraint",
+      "plain": "整体 90% 保持干净黑白灰，彩色只用在有明确含义的状态上（绿成功、橙加热/提醒、蓝进度）。",
+      "when": "效率应用、理财工具、监控仪表盘、任何想显得耐看高级的界面。",
+      "prompt": "90% 界面保持中性黑白灰基调，高饱和彩色仅作为语义状态点缀（成功绿、警示橙、进行中蓝），主操作使用深炭黑或单一品牌色。",
+      "avoid": "避免给每张卡片配不同彩色背景，视觉会迅速显得廉价杂乱。",
+      "relatedRecipes": ["apple-bento-widgets", "spring-micro-interactions", "travel-language-switcher"]
+    },
+    {
+      "id": "segmented-control",
+      "category": "component",
+      "term": "分段控制器",
+      "en": "Segmented Control",
+      "plain": "2 到 3 个互斥选项并排放在一个浅灰圆角槽里，选中的那一项像白色小滑块亮起来。",
+      "when": "日/周切换、月付/年付、浅色/深色、2栏/3栏等少量互斥选项。",
+      "prompt": "2–4 个互斥切换项使用浅灰槽底 + 白色选中滑块的分段控制器（Segmented Control），比下拉框更直观、一键可达。",
+      "avoid": "选项超过 4 个或文字很长时不要硬塞进分段控件，应改用下拉或 Tab。",
+      "relatedRecipes": ["travel-language-switcher", "spring-micro-interactions"]
+    },
+    {
+      "id": "popover-menu",
+      "category": "component",
+      "term": "悬浮菜单",
+      "en": "Popover Menu",
+      "plain": "点右上角按钮就在原地弹出一张精致小浮卡，用细线分隔导航项和快捷设置，不遮黑全屏。",
+      "when": "账户菜单、外观/语言快捷偏好、筛选面板、局部操作菜单。",
+      "prompt": "轻设置与二级入口使用非模态悬浮菜单（Popover）：柔光投影、1px 细线分组、支持点击外部与 Escape 关闭。",
+      "avoid": "表单字段超过 4 个或需要长时编辑时改用抽屉或弹窗。",
+      "relatedRecipes": ["travel-language-switcher"]
+    },
+    {
+      "id": "drawer-sheet",
+      "category": "component",
+      "term": "侧边抽屉 / 底部面板",
+      "en": "Drawer / Side Peek / Sheet",
+      "plain": "点列表某一行时从右侧滑出详情面板，不用跳转丢掉当前列表位置。",
+      "when": "连续浏览多条记录详情、筛选面板、移动端操作菜单。",
+      "prompt": "列表查看或快速编辑单条记录优先使用非模态侧开抽屉（Side Peek / Drawer），保留原列表上下文与滚动位置。",
+      "avoid": "必须明确关闭路径和未保存草稿保护，且窄屏自动退化为整页或底部面板。",
+      "relatedRecipes": []
+    },
+    {
+      "id": "breadcrumb",
+      "category": "component",
+      "term": "面包屑导航",
+      "en": "Breadcrumb",
+      "plain": "页面顶部的“首页 > 分类 > 详情”路径条，让人随时知道自己在哪、能一键退回上一级。",
+      "when": "多层级文档树、文件夹浏览、后台详情页。",
+      "prompt": "层级超过 2 层的页面在主内容顶部提供面包屑路径（Breadcrumb），长路径支持中间折叠并保留父级跳转。",
+      "avoid": "平级单层页面不需要硬加面包屑。",
+      "relatedRecipes": []
+    },
+    {
+      "id": "empty-state",
+      "category": "component",
+      "term": "空状态设计",
+      "en": "Empty State",
+      "plain": "搜不到结果或刚建项目还没数据时，不要留一片尴尬空白，要说明原因并给一个直接行动按钮。",
+      "when": "搜索无结果、首次使用空列表、全部清空的收件箱。",
+      "prompt": "为空列表和无搜索结果设计友好的空状态（Empty State）：一句清晰原因说明 + 一个可立刻恢复或新建的主按钮。",
+      "avoid": "区分“真的没有数据”和“筛选条件太严导致为空”，给不同恢复动作。",
+      "relatedRecipes": []
+    },
+    {
+      "id": "skeleton-loading",
+      "category": "component",
+      "term": "骨架屏占位",
+      "en": "Skeleton Loading",
+      "plain": "内容加载时先画出和最终卡片形状一致的浅灰占位块，而不是满屏转圈圈或突然跳版。",
+      "when": "卡片墙、列表页、图表或详情页异步加载时。",
+      "prompt": "异步加载区域使用与真实布局等高对齐的浅灰骨架屏（Skeleton），避免页面突然抖动塌陷或堆砌多个转圈图标。",
+      "avoid": "加载超过预期或失败时及时切换成可重试错误态，不要永远闪烁。",
+      "relatedRecipes": []
+    }
+  ],
+  "designLanguages": [
+    {
+      "id": "apple-hig-clean",
+      "name": "Apple HIG / 北欧极简小组件",
+      "mood": "干净、温润、高圆角、克制留白、物理顺滑",
+      "signature": "极浅灰画布 + 纯白大圆角卡片（20–24px）+ 柔光阴影 + 清晰字阶 + 极少语义色点缀",
+      "bestFor": "移动端 App、桌面设置页、个人效率与生活工具、消费级产品",
+      "avoidWhen": "超高密度多列财务大表、需要同时监控 30 个告警的工业大屏",
+      "anchorPrompt": "整体参考 Apple HIG 与北欧极简风：浅灰画布配纯白大圆角卡片、柔和投影、等宽数字与克制语义色，留白舒展，交互带自然弹簧手感。",
+      "suiteId": "orchard-ui",
+      "relatedRecipes": ["apple-bento-widgets", "spiral-subscription-calendar"]
+    },
+    {
+      "id": "linear-precision",
+      "name": "Linear / 精密开发者工作台",
+      "mood": "冷静、锐利、高信息效率、键盘优先",
+      "signature": "1px 极细边线 + 低饱和中性灰阶 + 紧凑对齐列表 + 快捷键与命令面板 + 几乎零装饰阴影",
+      "bestFor": "研发协作、项目管理、Issue 追踪、高频键盘操作的生产力工具",
+      "avoidWhen": "面向大众消费者的营销落地页或强调温暖亲和力的生活 App",
+      "anchorPrompt": "整体参考 Linear 的精密效率风格：细边线分隔、低饱和中性底色、高对比清晰排版、紧凑列表行高与非模态侧开详情，避免厚重卡片和冗余装饰。",
+      "suiteId": "clearline-console",
+      "relatedRecipes": ["travel-language-switcher"]
+    },
+    {
+      "id": "notion-editorial",
+      "name": "Notion / 编辑式内容画布",
+      "mood": "专注写作、无框感、结构自由、去装饰化",
+      "signature": "纸面中性底色 + 宽裕正文行距 + 工具随上下文渐进出现 + 同一份数据的多视图切换",
+      "bestFor": "知识库、笔记文档、资料整理台、长文阅读与轻量数据库",
+      "avoidWhen": "强引导线性向导表单、高视觉冲击展示页",
+      "anchorPrompt": "整体参考 Notion 的内容优先编辑语言：不要给每段内容套多层卡片，以排版和轻分隔线建立层级，复杂工具收进斜杠菜单或悬浮面板，详情支持侧开预览。",
+      "suiteId": "folio-workspace",
+      "relatedRecipes": []
+    },
+    {
+      "id": "quiet-editorial-tool",
+      "name": "Quiet Editorial / 温润纸感效率台",
+      "mood": "安静、久看不累、温润克制、低干扰",
+      "signature": "暖白纸张底 + 鼠尾草绿低饱和主色 + 细边线柔和圆角 + 140–180ms 短促动效",
+      "bestFor": "需要每天盯 2 小时以上的桌面工作台、监控面板与研究工具",
+      "avoidWhen": "高刺激游戏化活动页、强营销转化着陆页",
+      "anchorPrompt": "整体采用温润耐看的纸感效率风：暖白画布配低饱和自然色点缀，靠清晰字阶与留白分层，动效短促克制，拒绝炫光和满屏卡片边框。",
+      "suiteId": "quiet-workspace",
+      "relatedRecipes": ["spring-micro-interactions"]
+    },
+    {
+      "id": "midnight-financial",
+      "name": "暗色高密度金融 / 指标驾驶舱",
+      "mood": "专业深邃、数据优先、一眼辨涨跌与异常",
+      "signature": "深蓝炭黑多层表面 + 奶油白高可读数值 + 等宽数字对齐 + 紧凑图表/热图密度",
+      "bestFor": "资产账盘、交易控制台、实时监控与多指标运营分析",
+      "avoidWhen": "长文阅读、表单密集录入、偏轻松的日常记录工具",
+      "anchorPrompt": "整体采用深色高密度数据驾驶舱语言：多层深蓝灰表面区分层级、奶油白高对比主数值开启 tabular-nums、涨跌与告警用克制语义色，避免纯黑底加刺眼荧光绿。",
+      "suiteId": "midnight-ledger",
+      "relatedRecipes": ["spring-micro-interactions"]
+    },
+    {
+      "id": "dialogue-assistant",
+      "name": "ChatGPT / 对话流助手",
+      "mood": "聚焦对话、低视觉噪音、结果清晰可操作",
+      "signature": "居中单栏阅读宽度 + 柔和输入浮岛 + 流式状态回显 + 次要操作按需显露",
+      "bestFor": "AI 问答助手、研究写作副驾驶、指令驱动型工作流",
+      "avoidWhen": "多维表格批处理、复杂看板排期",
+      "anchorPrompt": "整体参考 ChatGPT 的对话主画布语言：居中适读栏宽、简洁底置输入浮岛、明确流式生成与停止/重试状态，工具入口克制收边不抢正文焦点。",
+      "suiteId": "dialogue-ui",
+      "relatedRecipes": ["travel-language-switcher"]
+    },
+    {
+      "id": "tactile-craft",
+      "name": "Craft / 物理手作感微交互风",
+      "mood": "有巧思、带温度、令人会心一笑的精致感",
+      "signature": "干净极简外壳 + 局部实体物件隐喻（线圈/卡包/价签）+ 物理弹簧与叙事微交互",
+      "bestFor": "独立开发者的精品小工具、订阅管理、习惯打卡、品牌展示与亮点模块",
+      "avoidWhen": "超大体量传统企业 ERP 全套表单（容易维护成本过高）",
+      "anchorPrompt": "整体采用极简底板 + 局部物理手作巧思：在干净浅色界面中选 1 个核心模块加入实体物件隐喻与弹簧/模糊微交互，克制留白让巧思成为全场焦点。",
+      "suiteId": null,
+      "relatedRecipes": ["spiral-subscription-calendar", "spring-micro-interactions", "travel-language-switcher"]
+    }
+  ]
+}

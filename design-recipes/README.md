@@ -1,53 +1,44 @@
-# 视觉风格库
+# 交互与视觉方案库（Design Recipes）
 
-把已经确认的局部视觉效果保存为可读取、可比较、可复用的设计案例。每个案例同时提供定稿、描述、反例、提示词和验证记录；只记“高级、轻盈、艺术感”等形容词不足以复现。
+本目录收录**值得长期复用的局部微交互、动效手感、组件模式与专项视觉风格**，与 `systems/` 中的完整设计系统分层互补：
 
-这里管理字标、图标等专项风格，不注册为 `systems/` 中的完整 UI 套系，不改变套系数量或组件包导出。当前为源码中的文档和图片库，尚未接入 Gallery 页面，也不随 npm 组件包分发。
+- **L1 完整设计语言（`systems/*`）**：决定整个产品基调的完整套系（Token、七态组件、文档与组件包）。
+- **L2 局部交互与视觉方案库（`design-recipes/*` → `#/recipes`）**：轻量收录单个好交互、动效配方、材质隐喻或品牌字标，自动接入 Gallery 可视化试玩与一键复制 AI 指令。
+- **L3 高频 UI 表达词典（`src/glossary/terms.json` → `#/glossary`）**：用大白话反查专业 UI 词与常见产品设计语言，勾选后自动拼装需求提示词。
 
-## 目录
+## 已收录方案目录
 
-| 风格与 ID | 适用任务 | 已确认的项目 | 入口 |
-| --- | --- | --- | --- |
-| 圆润连笔手写字标 · `rounded-brush-wordmark` · 1.0.0 | 拉丁字母品牌名称、应用页头、网站品牌字标 | AppRoute 稍细版；新名称另见验证记录 | [风格卡](rounded-brush-wordmark/STYLE.md) · [可复制描述](rounded-brush-wordmark/PROMPTS.md) · [调整过程](rounded-brush-wordmark/HISTORY.md) · [复用验证](rounded-brush-wordmark/validation/README.md) |
+| 方案 ID | 名称 | 类型 | 来源出处 | 入口 |
+| --- | --- | --- | --- | --- |
+| `spring-micro-interactions` | 物理弹簧微交互多卡片墙 | 可玩 Demo | Damini Maurya (`@UxDamini_`) · [X 原帖](https://x.com/UxDamini_/status/2135281498672832800) | [recipe.json](spring-micro-interactions/recipe.json) · [Demo.jsx](spring-micro-interactions/Demo.jsx) |
+| `apple-bento-widgets` | 北欧 / Apple 极简移动端小组件墙 | 可玩 Demo | Harshit (`@oiharshit`) · [X 原帖](https://x.com/oiharshit/status/2135232713632395650) | [recipe.json](apple-bento-widgets/recipe.json) · [Demo.jsx](apple-bento-widgets/Demo.jsx) |
+| `spiral-subscription-calendar` | 螺旋线圈台历订阅账单交互 | 可玩 Demo | Maksym Kunytsia (`@marten_maxxx`) · [X 原帖](https://x.com/marten_maxxx/status/2135395547121176906) | [recipe.json](spiral-subscription-calendar/recipe.json) · [Demo.jsx](spiral-subscription-calendar/Demo.jsx) |
+| `travel-language-switcher` | “像旅行一样”的语言切换浮层菜单 | 可玩 Demo | ozkan (`@ozkanhancioglu`) · [X 原帖](https://x.com/ozkanhancioglu/status/2135008599252582621) | [recipe.json](travel-language-switcher/recipe.json) · [Demo.jsx](travel-language-switcher/Demo.jsx) |
+| `rounded-brush-wordmark` | 圆润连笔手写字标（v1 品牌定稿） | 已定稿 | AppRoute 本项目原创生成 | [风格卡](rounded-brush-wordmark/STYLE.md) · [可复制描述](rounded-brush-wordmark/PROMPTS.md) · [manifest.json](rounded-brush-wordmark/manifest.json) |
 
-## Agent 读取顺序
+## 轻量化收录规范（v2）
 
-1. 根据任务选中一个案例，读取 `manifest.json`、`STYLE.md` 和 `PROMPTS.md`，实际查看确认稿及相关反例图片。仅提到艺术字、细线或流动感时，不自动认为用户选了本库风格。
-2. 区分同品牌沿用与新品牌设计。同一品牌直接使用已有定稿；新名称使用通用特征与确认稿作为风格参考，不能把旧品牌文字当成最终结果。
-3. 保留风格中固定的笔势和结构，把名称、配色、背景、用途当成可调整项。用户本次说明优先，不把单次喜好扩大成所有项目的默认风格。
-4. 图片生成时明确参考图角色。确认稿是正向参考；反例只用于判断偏差，不与确认稿一起当成正向风格图片传入。
-5. 先检查拼写、字母可辨认性、粗细变化和连笔，再在实际使用尺寸查看。记录实际提示词、输入图片、输出文件及结果；模型检查与用户定稿分别标注。
-6. 需要修改时一次收敛一个变量，记录“保留什么、改变什么”。百分比提示只表达意图，不当成已测量的笔画变化。未生成的结果、未运行的验证不得写成通过。
+新增一条灵感或微交互案例，只需在 `design-recipes/<kebab-case-id>/` 创建：
 
-## 给新项目的简短指令
+1. **必填：`recipe.json`**（遵循 [recipe.schema.json](../schemas/recipe.schema.json)）：
+   - `title` / `summary` / `category` / `tags`
+   - `anatomy`（四要素拆解：`carrier` 载体形态、`surface` 表面材质、`trigger` 触发与状态、`motion` 动效手法）
+   - `promptSnippet`（可直接喂给 AI 的复刻描述）与 `avoid`（避坑反面清单）
+   - `source`（清晰标注作者、Handle、平台、原帖链接、摘录、收录日期与原创复刻边界）
+   - `relatedTerms`（关联到 `src/glossary/terms.json` 的高频词 ID）
+2. **可选：`Demo.jsx` + `demo.css`**（有可玩交互时提供，样式严格限定在 `[data-recipe-demo="<id>"]` 内并响应 `prefers-reduced-motion`）。
+3. **可选：`assets/`**（无代码 Demo 时放确认图或正反例图）。
 
-推荐使用 GitHub 入口，便于在其他电脑读取。Agent 先解析并固定实际读取的提交 SHA，再从该提交读取目录、文档和图片；不混用不同提交的风格说明。
+> 历史 v1 格式的 `STYLE.md`、`PROMPTS.md`、`HISTORY.md`、`validation/` 与文件 `sha256` 全部降级为**品牌定稿类案例的可选强化档案**，不再作为日常灵感入库的硬门槛；Gallery 自动兼容发现 v1 与 v2 两类目录。
 
-```text
-从 https://github.com/Yueyuyu/ui-design-lab 的 design-recipes/README.md 读取视觉风格库，固定本次使用的提交 SHA。使用 rounded-brush-wordmark 1.0.0 的风格卡、确认稿和反例，为「你的品牌名」设计字标；名称和颜色按我的需求调整，展示结果并检查实际尺寸。
+## 校验与复用命令
+
+```bash
+npm run recipes:check
 ```
 
-已具备本机仓库时，也可以使用下面的路径：
+校验所有方案的 Schema、原始来源字段、Demo 入口文件，以及方案库与表达词典（`src/glossary/terms.json`）之间的双向链接是否完整。
 
-```text
-请先读取 B:/Support/Project/ui-design-lab/design-recipes/README.md，使用 rounded-brush-wordmark 1.0.0 的风格卡、确认稿和反例，为「你的品牌名」设计字标。名称与颜色按我的需求调整，完成后展示实际结果。
-```
+## 版权与来源边界
 
-跨电脑时应把此目录连同图片一并提供，或从仓库固定同一提交读取。只提供一个不存在的本机路径不会让另一个会话自动获得资料；读取 GitHub 时先核对该提交下的路径和文件确实存在。
-
-新项目的 `AGENTS.md` 只需登记本库入口及所选风格 ID。详细规范留在案例内；业务项目另行记录定稿文件、版本和自己的品牌使用约定。
-
-## 新案例最小内容
-
-- `STYLE.md`：完整描述、固定特征、可调项、适用范围、带原因的正反例。
-- `PROMPTS.md`：可直接复制的生成描述、参考图用法、微调句式。
-- `HISTORY.md`：用户反馈、各轮变化和选择结果，不照搬全部聊天。
-- `manifest.json`：稳定 ID、版本、状态、资产路径与 SHA-256、来源和验证入口。
-- `assets/`：确认稿、必要的反例和中间稿原文件；新版本用新文件名，保留已确认版本。
-- `validation/`：不同名称的真实复用输入、输出和检查记录。
-
-## 资产与状态
-
-本库生成图片与外部参考分别记录。AppRoute 案例中的第三方 `easy vibe` 截图只作为本机研究参考，不包含在此公开目录；其风格要点已用文字记录。确认稿与失败稿是本项目通过内置图像工具生成的图片，原文件保持不变。具体来源和边界见各案例。
-
-“用户已确认”只属于对应名称和文件；新名称即使通过 Agent 检查，也不自动成为用户定稿。风格复用能减少解释成本，不保证不同名称、文字系统或生成器每次获得完全相同的结果。
+外部帖子链接仅用于标明交互与视觉灵感出处；本库所有 `Demo.jsx`、`demo.css` 与 SVG 图形均为原创前端实现，不包含原帖视频、第三方产品截图或受版权保护的品牌素材，且方案库不随 npm 组件包分发。详细授权说明见根目录 [NOTICE.md](../NOTICE.md)。

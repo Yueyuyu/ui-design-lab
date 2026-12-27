@@ -8,9 +8,13 @@
 
 Beta 接入：收到 Starter 后解压，运行 `npm install` 和 `npm run dev`；组件包随 vendor/ 交付。源码生成方式见 [快速开始](QUICKSTART.md)。[版本说明](docs/BETA-NOTES.md) · [20 分钟试用任务](docs/BETA-TRIAL.md)。
 
-## 使用设计套系
+## 使用设计套系与轻量方案库
 
-需要复用艺术字、图标等局部视觉效果时，先看 [视觉风格库](design-recipes/README.md)。首个案例提供 AppRoute 圆润连笔字标的确认稿、反例、完整可复制描述和换名称验证；它是独立的源码资料库，尚未接入 Gallery 或组件包。
+仓库现在采用“一重两轻”三层结构：
+
+- **完整设计系统（`#/systems`）**：面向整套产品的独立视觉语言、Token、七态组件与消费包。
+- **交互与视觉方案库（`#/recipes`）**：轻量收录微交互、弹簧动效、轻拟物组件与品牌字标（见 [方案库说明](design-recipes/README.md)），支持在 Gallery 中直接试玩原创复刻 Demo、查看原始来源出处并一键复制给 AI 的四要素描述。
+- **UI 表达词典与设计语言速查（`#/glossary`）**：用大白话反查 24 个高频 UI 表达词与 7 套常见设计语言锚点，勾选后在“需求词袋拼装器”中一键生成清晰的 AI 需求指令。
 
 在 `#/usage` 选择套系，复制简短指令并交给 Codex、Claude Code、Cursor 等 Agent。Agent 从 [接入指南](skills/consume-suite/SKILL.md) 获取同一 GitHub 提交的套系规范，按项目技术栈完成接入，再根据业务需求设计页面与组件。用户无需复制完整文档或类型声明。
 
@@ -45,6 +49,8 @@ Gallery 通过 `systems/*/suite.json` 自动发现设计套系，不在应用外
 主要入口：
 
 - `#/systems`：全部套系目录；
+- `#/recipes`：交互与视觉方案库（支持 `#/recipes/<id>` 深链试玩）；
+- `#/glossary`：高频 UI 表达词典、设计语言速查与 AI 需求词袋拼装器；
 - `#/kits`：兼容旧链接，显示设计系统目录；
 - `#/usage`：选套系并复制 Agent 接入指令，或展开手动接入；
 - `#/compare`：同一内容的跨套系对比；

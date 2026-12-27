@@ -20,7 +20,7 @@
   "capabilities": {
     "installableFont": false,
     "suite": false,
-    "galleryIntegrated": false,
+    "galleryIntegrated": true,
     "packageDistributed": false
   },
   "referencePolicy": "外部 easy vibe 截图只保留本机忽略目录；当前新名称验证仅用本库确认稿。",

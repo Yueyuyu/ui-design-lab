@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "id": "spiral-subscription-calendar",
+  "title": "螺旋线圈台历订阅账单交互",
+  "subtitle": "Tactile Spiral Subscription Calendar",
+  "category": "tactile-pattern",
+  "status": "interactive",
+  "recordedOn": "2026-12-27",
+  "summary": "用带金属装订环的现代轻拟物台历卡承载每月扣款日图标，并与下方带上下渐隐遮罩的待扣款列表实时双向联动高亮。",
+  "tags": ["轻拟物", "线圈日历", "订阅管理", "边缘渐隐", "双向联动", "移动端"],
+  "anatomy": {
+    "carrier": "极简移动端账单视口：居中大号总金额 + 螺旋装订台历主卡 + 下方 Upcoming 可滚动明细列表",
+    "surface": "干净浅灰画布衬托纯白实体纸面卡片；顶部金属质感螺旋线圈环与孔洞阴影制造触感记忆点；服务图标配右下角微型日期角标",
+    "trigger": "切换月份重算总金额、按日期/价格排序、点击或悬停日历图标定位明细、滚动下方列表同步高亮上方日历日期",
+    "motion": "卡片柔和悬浮层级、列表滚动边缘 mask-image 渐隐遮罩、选中项弹簧微缩放与联动聚焦描边"
+  },
+  "promptSnippet": "请设计一个现代轻拟物（tactile / neo-skeuomorphic）风格的订阅管理日历视图：顶部用高对比大号等宽数字展示月度汇总金额与柔和副标题；主体是一张带顶部金属螺旋装订环和柔和投影的纯白桌面台历卡片，在扣款日期格内直接显示彩色圆角服务图标和右下角小日期角标；下方 Upcoming 明细列表支持按日期/金额排序，列表上下边缘应用 CSS mask-image 渐隐遮罩，点击或滚动明细时实时联动高亮上方对应日历日期。",
+  "avoid": [
+    "不要做成厚重复古拟物，轻拟物质感只聚焦在台历线圈和纸面阴影上",
+    "不要让滚动列表上下像刀切一样硬截断，必须加渐隐遮罩",
+    "不要丢失日历格与明细列表之间的双向同步高亮"
+  ],
+  "relatedTerms": [
+    "tactile-skeuomorphism",
+    "master-detail",
+    "edge-fade-mask",
+    "visual-hierarchy",
+    "tabular-nums",
+    "soft-card-minimalism"
+  ],
+  "source": {
+    "author": "Maksym Kunytsia",
+    "handle": "@marten_maxxx",
+    "platform": "X",
+    "url": "https://x.com/marten_maxxx/status/2135395547121176906",
+    "postExcerpt": "subscription calendar interaction 📆",
+    "capturedOn": "2026-12-27",
+    "attributionNote": "交互构思与螺旋台历布局参考自 Maksym Kunytsia (@marten_maxxx) 在 X 发布的移动端交互演示；本页代码与几何服务标识均为纯原创实现，未使用任何第三方受版权保护的商标图标文件。"
+  },
+  "hasDemo": true,
+  "notes": "支持 2027 年 1 月 / 2 月切换并自动汇总金额、按日期/价格排序、点击日历格或滚动下方待扣款列表触发双向联动高亮。"
+}

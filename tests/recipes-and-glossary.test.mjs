@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { access, readFile, readdir } from "node:fs/promises";
+import { constants } from "node:fs";
+import { resolve } from "node:path";
+import {
+  buildRecipeAgentPrompt,
+  filterRecipes,
+  normalizeLegacyManifest
+} from "../src/gallery/recipe-utils.js";
+import { composeGlossaryPrompt, filterGlossaryTerms } from "../src/gallery/glossary-utils.js";
+
+const root = process.cwd();
+const recipesDir = resolve(root, "design-recipes");
+const glossary = JSON.parse(await readFile(resolve(root, "src/glossary/terms.json"), "utf8"));
+
+async function exists(target) {
+  try {
+    await access(target, constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadAllRecipes() {
+  const entries = await readdir(recipesDir, { withFileTypes: true });
+  const list = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const dir = resolve(recipesDir, entry.name);
+    if (await exists(resolve(dir, "recipe.json"))) {
+      list.push(JSON.parse(await readFile(resolve(dir, "recipe.json"), "utf8")));
+    } else if (await exists(resolve(dir, "manifest.json"))) {
+      const legacy = JSON.parse(await readFile(resolve(dir, "manifest.json"), "utf8"));
+      list.push(normalizeLegacyManifest(legacy, entry.name));
+    }
+  }
+  return list;
+}
+
+test("收录全部 4 条 X 案例并兼容既有字标案例，且出处与 Demo 完整", async () => {
+  const all = await loadAllRecipes();
+  const ids = new Set(all.map((item) => item.id));
+
+  for (const expected of [
+    "spring-micro-interactions",
+    "apple-bento-widgets",
+    "spiral-subscription-calendar",
+    "travel-language-switcher",
+    "rounded-brush-wordmark"
+  ]) {
+    assert.ok(ids.has(expected), `缺少预期案例 ${expected}`);
+  }
+
+  const xRecipes = all.filter((item) => item.source?.platform === "X");
+  assert.equal(xRecipes.length, 4);
+  for (const item of xRecipes) {
+    assert.match(item.source.url, /^https:\/\/x\.com\/.+\/status\/\d+$/);
+    assert.ok(item.source.author && item.source.handle, `${item.id} 缺少作者标注`);
+    assert.equal(item.hasDemo, true, `${item.id} 应提供交互 Demo`);
+    assert.equal(await exists(resolve(recipesDir, item.id, "Demo.jsx")), true);
+  }
+});
+
+test("方案检索与 AI 指令生成包含四要素拆解、避坑约束和来源标注", async () => {
+  const all = await loadAllRecipes();
+  const byHandle = filterRecipes(all, { query: "@ozkanhancioglu" });
+  assert.equal(byHandle.length, 1);
+  assert.equal(byHandle[0].id, "travel-language-switcher");
+
+  const byCategory = filterRecipes(all, { category: "tactile-pattern" });
+  assert.equal(byCategory.length, 1);
+  assert.equal(byCategory[0].id, "spiral-subscription-calendar");
+
+  const prompt = buildRecipeAgentPrompt(byHandle[0]);
+  assert.match(prompt, /载体形态：/);
+  assert.match(prompt, /动效手法：/);
+  assert.match(prompt, /请避免：/);
+  assert.match(prompt, /https:\/\/x\.com\/ozkanhancioglu\/status\/2135008599252582621/);
+});
+
+test("表达词典支持大白话检索、词袋拼装与方案库双向无死链", async () => {
+  const all = await loadAllRecipes();
+  const recipeIds = new Set(all.map((item) => item.id));
+  const termIds = new Set(glossary.terms.map((item) => item.id));
+
+  for (const recipe of all) {
+    for (const termId of recipe.relatedTerms ?? []) {
+      assert.ok(termIds.has(termId), `方案 ${recipe.id} 引用了无效词条 ${termId}`);
+    }
+  }
+  for (const term of glossary.terms) {
+    for (const recipeId of term.relatedRecipes ?? []) {
+      assert.ok(recipeIds.has(recipeId), `词条 ${term.id} 引用了无效方案 ${recipeId}`);
+    }
+  }
+
+  const hits = filterGlossaryTerms(glossary.terms, { query: "晃动" });
+  assert.ok(hits.some((item) => item.id === "tabular-nums"));
+
+  const composed = composeGlossaryPrompt({
+    goal: "个人月度订阅管理面板",
+    selectedLanguage: glossary.designLanguages[0],
+    selectedTerms: glossary.terms.slice(0, 2)
+  });
+  assert.match(composed, /个人月度订阅管理面板/);
+  assert.match(composed, /整体设计语言锚点/);
+  assert.match(composed, /物理弹簧动效/);
+  assert.match(composed, /高斯模糊交叉淡入/);
+});

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui-design-lab.local/schemas/recipe.schema.json",
+  "title": "UI Design Lab Lightweight Design Recipe",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "category",
+    "recordedOn",
+    "summary",
+    "tags",
+    "anatomy",
+    "promptSnippet",
+    "avoid",
+    "source"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 2
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "micro-interaction",
+        "widget-bento",
+        "tactile-pattern",
+        "motion-system",
+        "wordmark",
+        "layout-pattern",
+        "visual-style"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["interactive", "reference", "user-approved"]
+    },
+    "recordedOn": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "anatomy": {
+      "type": "object",
+      "required": ["carrier", "surface", "trigger", "motion"],
+      "properties": {
+        "carrier": { "type": "string", "minLength": 4 },
+        "surface": { "type": "string", "minLength": 4 },
+        "trigger": { "type": "string", "minLength": 4 },
+        "motion": { "type": "string", "minLength": 4 }
+      },
+      "additionalProperties": false
+    },
+    "promptSnippet": {
+      "type": "string",
+      "minLength": 20
+    },
+    "avoid": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "relatedTerms": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" }
+    },
+    "source": {
+      "type": "object",
+      "required": ["author", "platform", "capturedOn", "attributionNote"],
+      "properties": {
+        "author": { "type": "string", "minLength": 1 },
+        "handle": { "type": "string" },
+        "platform": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "postExcerpt": { "type": "string" },
+        "capturedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "attributionNote": { "type": "string", "minLength": 10 }
+      },
+      "additionalProperties": false
+    },
+    "hasDemo": {
+      "type": "boolean"
+    },
+    "previewAsset": {
+      "type": "string"
+    },
+    "rejectedAssets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "label", "reason"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 4 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

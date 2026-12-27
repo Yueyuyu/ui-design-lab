@@ -18,11 +18,20 @@
 
 参考材料保留用于溯源和研究。拟将第三方截图、标识或相似产品外观用于对外产品时，应自行取得所需权利；可移除参考图片，组件包本身不分发这些材料。
 
-## 视觉风格库
+## 视觉与交互方案库（Design Recipes）
 
 `design-recipes/rounded-brush-wordmark/assets/*.png` 为 2026-11-10 通过内置图像生成工具制作的 AppRoute 字标探索与定稿；`validation/flownest-v1.png` 为同日换名称复用的生成样本。完整生成来源、文件哈希、用户选择与 Agent 检查状态见案例 manifest、HISTORY 和 validation 记录。它们是栅格字标图片，不包含字体软件、套系组件或第三方截图。
 
 用户提供的第三方 `easy vibe` 参考截图只保留在忽略目录 `.local-cache/design-recipes/` 供本机研究，不包含在公开风格目录或组件分发中。参考来源不代表第三方品牌授权；新的名字只作为验证文本，未进行商标核验。
+
+2026-12-27 新增 4 条交互方案库案例并接入 Gallery（`#/recipes`），仅以链接与文字标明原始交互灵感出处；全部 `Demo.jsx`、`demo.css`、几何标识与矢量风景剪影均为纯原创实现，不含原视频、第三方截图或专有图标资产，且不随组件包分发：
+
+| 方案 ID | 原始灵感来源 | 授权与实现边界 |
+|---|---|---|
+| `spring-micro-interactions` | Damini Maurya (`@UxDamini_`) · https://x.com/UxDamini_/status/2135281498672832800 | 交互创意溯源；卡片组件与阻尼单摆代码均为本项目原创实现 |
+| `apple-bento-widgets` | Harshit (`@oiharshit`) · https://x.com/oiharshit/status/2135232713632395650 | Bento 小组件编排溯源；全部组件与 SVG 水壶图形均为原创实现 |
+| `spiral-subscription-calendar` | Maksym Kunytsia (`@marten_maxxx`) · https://x.com/marten_maxxx/status/2135395547121176906 | 螺旋台历交互溯源；代码与抽象首字母色块标识均为原创实现，不含第三方商标图标 |
+| `travel-language-switcher` | ozkan (`@ozkanhancioglu`) · https://x.com/ozkanhancioglu/status/2135008599252582621 | 语言切换交互溯源；模糊过渡代码与各地风景 SVG 剪影均为原创实现 |
 
 ## 依赖和字体
 

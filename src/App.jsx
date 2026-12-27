@@ -25,6 +25,8 @@ import { getSuiteById, suites } from "./registry/suites.js";
 const SuiteComparison = lazy(() => import("./gallery/SuiteComparison.jsx").then((module) => ({ default: module.SuiteComparison })));
 const UsageGuide = lazy(() => import("./gallery/UsageGuide.jsx").then(module => ({ default: module.UsageGuide })));
 const ScenePlayer = lazy(() => import("./gallery/ScenePlayer.jsx").then(module => ({default:module.ScenePlayer})));
+const RecipeGallery = lazy(() => import("./gallery/RecipeGallery.jsx").then(module => ({ default: module.RecipeGallery })));
+const GlossaryDirectory = lazy(() => import("./gallery/GlossaryDirectory.jsx").then(module => ({ default: module.GlossaryDirectory })));
 
 const viewportOptions = [
   { id: "desktop", label: "桌面", icon: Desktop },
@@ -38,6 +40,8 @@ function readGalleryLocation() {
   if(parts[0]==="cover"&&getSuiteById(parts[1]))return {view:"cover",suiteId:parts[1],page:null,section:null};
   // 旧场景目录回到设计系统入口，独立示例与文档深链继续有效。
   if(parts[0]==="kits") return {view:"catalog",suiteId:null,page:null,section:null};
+  if(parts[0]==="recipes") return {view:"recipes",suiteId:null,page:parts[1] ?? null,section:null};
+  if(parts[0]==="glossary") return {view:"glossary",suiteId:null,page:parts[1] ?? null,section:null};
   if(parts[0]==="usage") return {view:"usage",suiteId:null,page:parts[1] ?? null,section:null};
   if (parts[0] === "compare") {
     return { view: "compare", suiteId: null, page: null, section: null };
@@ -72,7 +76,13 @@ function PublicHeader({ activeView, onHome }) {
         <span><strong>UI Design Lab</strong><small>视觉系统实验室</small></span>
       </button>
       <nav aria-label="首页导航">
-        {[{ view: "catalog", href: "#/systems", label: "设计系统" }, { view: "usage", href: "#/usage", label: "使用方式" }, { view: "compare", href: "#/compare", label: "同场景对比" }].map(item => <a key={item.view} href={item.href} aria-current={activeView === item.view ? "page" : undefined}>{item.label}</a>)}
+        {[
+          { view: "catalog", href: "#/systems", label: "设计系统" },
+          { view: "recipes", href: "#/recipes", label: "交互方案" },
+          { view: "glossary", href: "#/glossary", label: "表达词典" },
+          { view: "usage", href: "#/usage", label: "使用方式" },
+          { view: "compare", href: "#/compare", label: "同场景对比" }
+        ].map(item => <a key={item.view} href={item.href} aria-current={activeView === item.view ? "page" : undefined}>{item.label}</a>)}
       </nav>
       <a className="public-repository" href="https://github.com/Yueyuyu/ui-design-lab" target="_blank" rel="noreferrer" aria-label="GitHub 仓库（新窗口打开）"><img className="public-repository__mark" src={githubMark} width="30" height="30" alt="" /><span>GitHub</span><ArrowUpRight size={21} aria-hidden="true" /></a>
     </header>
@@ -239,7 +249,13 @@ export function App() {
           activeView={location.view}
           onHome={openCatalog}
         />
-        {location.view === "usage" ? <LoadBoundary><Suspense fallback={<p>正在加载使用指南…</p>}><UsageGuide reference={location.page}/></Suspense></LoadBoundary> : location.view === "catalog" ? (
+        {location.view === "usage" ? (
+          <LoadBoundary><Suspense fallback={<p>正在加载使用指南…</p>}><UsageGuide reference={location.page}/></Suspense></LoadBoundary>
+        ) : location.view === "recipes" ? (
+          <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载交互方案库…</div>}><RecipeGallery recipeId={location.page} onNotify={setToast} /></Suspense></LoadBoundary>
+        ) : location.view === "glossary" ? (
+          <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载表达词典…</div>}><GlossaryDirectory termId={location.page} onNotify={setToast} /></Suspense></LoadBoundary>
+        ) : location.view === "catalog" ? (
           <SuiteCatalog suites={suites} onOpenSuite={openSuite} />
         ) : (
           <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载比较工作台…</div>}><SuiteComparison onNotify={setToast} onOpenSuite={openSuite} /></Suspense></LoadBoundary>
