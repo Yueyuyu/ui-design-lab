@@ -19,7 +19,8 @@ test("设计系统、交互方案和词袋生成同一份可复制、可下载�
   await page.goto("/#/systems");
   await expect(page.locator('[data-suite-id="pulse-desktop"] .plan-add')).toHaveCount(0);
   await page.getByRole("button", {name: /^将果序/}).click();
-  await page.getByRole("link", {name:"交互方案", exact:true}).click();
+  await expect(page.locator(".recipe-dock")).toContainText("基底: 果序");
+  await page.getByRole("link", {name:"组件与灵感", exact:true}).click();
   await page.getByRole("button", {name:/物理弹簧微交互多卡片墙 · 加入方案/}).click();
   await page.getByRole("link", {name:"表达词典", exact:true}).click();
   const goal = "个人记账应用，每月预算与扣款提醒";

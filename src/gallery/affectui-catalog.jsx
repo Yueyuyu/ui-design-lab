@@ -71,8 +71,9 @@ export const affectComponents = [
     classicPath: "components/tool-call-card.tsx",
     cleanPath: "components/tool-call-card-clean.tsx",
     hasClean: true,
-    cardScale: 0.72,
-    cardWidth: 440,
+    bentoSpan: "wide",
+    cardScale: 0.92,
+    cardWidth: 460,
     tags: ["AI Agent", "Tool Call", "JSON 高亮", "折叠分组"]
   },
   {
@@ -151,7 +152,8 @@ export const affectComponents = [
     classicPath: "illustrations/model-orbit.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.64,
+    bentoSpan: "wide",
+    cardScale: 0.72,
     cardWidth: 520,
     tags: ["动态插画", "拖拽惯性", "AI 模型", "SVG"]
   },
@@ -164,7 +166,8 @@ export const affectComponents = [
     classicPath: "illustrations/cover-flow.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.56,
+    bentoSpan: "wide",
+    cardScale: 0.68,
     cardWidth: 580,
     tags: ["3D 动效", "封面流", "倒影", "弹簧物理"]
   },
@@ -177,8 +180,9 @@ export const affectComponents = [
     classicPath: "illustrations/layer-stack.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.72,
-    cardWidth: 460,
+    bentoSpan: "wide",
+    cardScale: 0.84,
+    cardWidth: 480,
     tags: ["动态插画", "等距 3D", "架构展示"]
   },
   {
@@ -190,8 +194,9 @@ export const affectComponents = [
     classicPath: "illustrations/integration-beam.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.72,
-    cardWidth: 460,
+    bentoSpan: "wide",
+    cardScale: 0.84,
+    cardWidth: 500,
     tags: ["动态插画", "数据流", "集成架构"]
   },
   {
@@ -415,8 +420,9 @@ export const affectComponents = [
     classicPath: "components/code-block.tsx",
     cleanPath: "components/code-block-clean.tsx",
     hasClean: true,
-    cardScale: 0.72,
-    cardWidth: 420,
+    bentoSpan: "wide",
+    cardScale: 0.9,
+    cardWidth: 460,
     tags: ["代码展示", "语法高亮", "一键复制"]
   }
 ];

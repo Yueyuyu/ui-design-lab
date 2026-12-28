@@ -1,4 +1,5 @@
-import { PlanButton } from "./gallery/DesignDraft.jsx";
+import { PlanButton, RecipeDock } from "./gallery/DesignDraft.jsx";
+import { CommandPalette, CommandPaletteTrigger } from "./gallery/CommandPalette.jsx";
 import {documentationAliases} from "./gallery/docs/navigation.js";
 import {SuiteCover} from "./gallery/SuiteCover.jsx";
 import {recordEvent} from "./gallery/telemetry.js";
@@ -69,25 +70,29 @@ function navigateHash(hash) {
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
-function PublicHeader({ activeView, onHome }) {
+function PublicHeader({ activeView, onHome, onOpenSearch }) {
+  const systemsActive = activeView === "catalog" || activeView === "compare" || activeView === "usage";
   return (
     <header className="lab-public-header" data-view={activeView}>
       <button type="button" className="lab-public-brand" onClick={onHome} aria-label="返回 UI Design Lab 首页">
-        <Flask size={46} weight="regular" aria-hidden="true" />
-        <span><strong>UI Design Lab</strong><small>视觉系统实验室</small></span>
+        <Flask size={34} weight="duotone" aria-hidden="true" />
+        <span><strong>UI Design Lab</strong><small>AI 视觉与交互配方台</small></span>
       </button>
       <nav aria-label="首页导航">
         {[
-          { view: "catalog", href: "#/systems", label: "设计系统" },
-          { view: "recipes", href: "#/recipes", label: "交互方案" },
-          { view: "glossary", href: "#/glossary", label: "表达词典" },
-          { view: "usage", href: "#/usage", label: "使用方式" },
-          { view: "compare", href: "#/compare", label: "同场景对比" }
-        ].map(item => <a key={item.view} href={item.href} aria-current={activeView === item.view ? "page" : undefined}>{item.label}</a>)}
+          { key: "catalog", href: "#/systems", label: "整套风格", current: systemsActive },
+          { key: "recipes", href: "#/recipes", label: "组件与灵感", current: activeView === "recipes" },
+          { key: "glossary", href: "#/glossary", label: "表达词典", current: activeView === "glossary" }
+        ].map(item => (
+          <a key={item.key} href={item.href} aria-current={item.current ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))}
       </nav>
       <div className="lab-header-actions">
+        <CommandPaletteTrigger onOpen={onOpenSearch} />
         <PlanButton />
-        <a className="public-repository" href="https://github.com/Yueyuyu/ui-design-lab" target="_blank" rel="noreferrer" aria-label="GitHub 仓库（新窗口打开）"><img className="public-repository__mark" src={githubMark} width="30" height="30" alt="" /><span>GitHub</span><ArrowUpRight size={21} aria-hidden="true" /></a>
+        <a className="public-repository" href="https://github.com/Yueyuyu/ui-design-lab" target="_blank" rel="noreferrer" aria-label="GitHub 仓库（新窗口打开）"><img className="public-repository__mark" src={githubMark} width="26" height="26" alt="" /><span>GitHub</span><ArrowUpRight size={17} aria-hidden="true" /></a>
       </div>
     </header>
   );
@@ -147,6 +152,7 @@ export function App() {
   const [density, setDensity] = useState("comfortable");
   const [viewport, setViewport] = useState("desktop");
   const [toast, setToast] = useState("");
+  const [cmdkOpen, setCmdkOpen] = useState(false);
   const [suiteMenuOpen, setSuiteMenuOpen] = useState(false);
   const [suiteQuery, setSuiteQuery] = useState("");
   const suiteMenuRef = useRef(null);
@@ -157,6 +163,17 @@ export function App() {
     const handleHashChange = () => setLocation(readGalleryLocation());
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCmdkOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   useEffect(() => {
@@ -253,6 +270,7 @@ export function App() {
         <PublicHeader
           activeView={location.view}
           onHome={openCatalog}
+          onOpenSearch={() => setCmdkOpen(true)}
         />
         {unavailable ? (
           <main className="public-container">
@@ -267,10 +285,12 @@ export function App() {
         ) : location.view === "glossary" ? (
           <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载表达词典…</div>}><GlossaryDirectory termId={location.page} onNotify={setToast} /></Suspense></LoadBoundary>
         ) : location.view === "catalog" ? (
-          <SuiteCatalog suites={suites} onOpenSuite={openSuite} />
+          <SuiteCatalog suites={suites} onOpenSuite={openSuite} onNotify={setToast} />
         ) : (
           <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载比较工作台…</div>}><SuiteComparison onNotify={setToast} onOpenSuite={openSuite} /></Suspense></LoadBoundary>
         )}
+        <RecipeDock onNotify={setToast} />
+        <CommandPalette open={cmdkOpen} onClose={() => setCmdkOpen(false)} onNotify={setToast} />
         {toast ? <div className="lab-toast" role="status"><Check size={15} weight="bold" aria-hidden="true" />{toast}</div> : null}
       </div>
     );

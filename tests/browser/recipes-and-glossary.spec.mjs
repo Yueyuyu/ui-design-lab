@@ -15,31 +15,44 @@ test.afterEach(async ({ page }) => {
   expect(page.__errors).toEqual([]);
 });
 
-test("方案库以三列无顶栏画廊展示 28 个单文件开源组件与 5 条灵感参考，支持筛选、双风格/明暗切换与快捷复制", async ({ page }) => {
+test("方案库以非对称 Bento 动态舞台展示 28 个开源组件与 5 条灵感方案，支持筛选、双风格/明暗切换、⌘K 快搜与快捷复制", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/#/recipes");
   await expect(page.getByRole("heading", { name: "交互与视觉方案库", exact: true })).toBeVisible();
   await expect(page.locator("[data-component-id]")).toHaveCount(28);
   await expect(page.locator("[data-recipe-id]")).toHaveCount(5);
 
-  // 校验所有卡片均为“顶图画框 + 极简底栏”，无臃肿顶栏，且 16:10 画框等高齐整
+  // 校验所有卡片均为“无顶栏画框 + 极简底栏”，且非对称 Bento 跨列/跨行尺寸层次生效、零横向溢出
   const layoutAudit = await page.evaluate(() => {
+    const gridRect = document.querySelector(".cl-grid").getBoundingClientRect();
     const cards = [...document.querySelectorAll(".cl-card")];
     const firstChildClasses = cards.map((card) => card.firstElementChild?.className ?? "");
-    const stages = [...document.querySelectorAll(".cl-card__stage")];
-    const heights = stages.map((node) => Math.round(node.getBoundingClientRect().height));
-    const widths = stages.map((node) => Math.round(node.getBoundingClientRect().width));
+    const featureRect = document.querySelector('.cl-card[data-span="feature"]').getBoundingClientRect();
+    const tallRect = document.querySelector('.cl-card[data-span="tall"]').getBoundingClientRect();
+    const stdRect = document.querySelector('.cl-card[data-span="standard"]').getBoundingClientRect();
+    const overflowCount = cards.filter((card) => card.getBoundingClientRect().right > gridRect.right + 2).length;
     return {
       cardCount: cards.length,
       allStageFirst: firstChildClasses.every((cls) => cls.includes("cl-card__stage")),
-      heightDiff: Math.max(...heights) - Math.min(...heights),
-      widthDiff: Math.max(...widths) - Math.min(...widths)
+      featureWider: featureRect.width > stdRect.width * 1.6,
+      tallHigher: tallRect.height > stdRect.height * 1.6,
+      overflowCount
     };
   });
   expect(layoutAudit.cardCount).toBe(33);
   expect(layoutAudit.allStageFirst).toBe(true);
-  expect(layoutAudit.heightDiff).toBeLessThanOrEqual(2);
-  expect(layoutAudit.widthDiff).toBeLessThanOrEqual(2);
+  expect(layoutAudit.featureWider).toBe(true);
+  expect(layoutAudit.tallHigher).toBe(true);
+  expect(layoutAudit.overflowCount).toBe(0);
+
+  // 验证全局 ⌘K 搜索面板可跨层检索并一键复制源码
+  await page.locator(".cmdk-trigger").click();
+  const cmdk = page.getByRole("dialog", { name: "全局快速检索" });
+  await expect(cmdk).toBeVisible();
+  await cmdk.getByRole("textbox", { name: "全局搜索输入框" }).fill("OTP");
+  await expect(cmdk).toContainText("OTP Input");
+  await page.keyboard.press("Escape");
+  await expect(cmdk).toHaveCount(0);
 
   // 切换全局 Clean 风格与深色画布预览
   await page.getByRole("group", { name: "切换默认组件风格" }).getByRole("button", { name: "Clean", exact: true }).click();
@@ -55,7 +68,7 @@ test("方案库以三列无顶栏画廊展示 28 个单文件开源组件与 5 �
   await expect(page.locator("[data-component-id]")).toHaveCount(7);
   await expect(page.locator("[data-recipe-id]")).toHaveCount(0);
 
-  await filterGroup.getByRole("button", { name: /灵感参考/ }).click();
+  await filterGroup.getByRole("button", { name: /灵感与录屏/ }).click();
   await expect(page.locator("[data-component-id]")).toHaveCount(0);
   await expect(page.locator("[data-recipe-id]")).toHaveCount(5);
 
@@ -203,10 +216,11 @@ test("灵感参考详情页提供 1:1 单文件还原组件交互与源码复制
     await page.evaluate(() => fetch("/__recipe-media__/travel-language-switcher", { method: "DELETE" }));
   }
 
-  // 从方案详情跳到表达词典再跳回方案详情
+  // 从方案详情跳到表达词典再跳回方案详情，校验 24 张可视化微动效词卡与底部配方 Dock
   await page.locator(".recipe-terms").getByRole("link", { name: "高斯模糊交叉淡入", exact: true }).click();
   await expect(page).toHaveURL(/#\/glossary\/blur-crossfade$/);
   await expect(page.locator('[data-term-id="blur-crossfade"]')).toHaveClass(/is-highlighted/);
+  await expect(page.locator(".gvd-stage")).toHaveCount(24);
 
   await page.getByRole("textbox", { name: "搜索 UI 高频词或大白话" }).fill("晃动");
   await expect(page.locator('[data-term-id="tabular-nums"]')).toBeVisible();

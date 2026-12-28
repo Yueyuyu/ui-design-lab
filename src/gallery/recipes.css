@@ -57,16 +57,19 @@
   font-size: 14px;
 }
 
-/* 3 列极简无顶栏画廊网格 */
+/* 非对称 Bento 错落组件画廊 + 原生比例灵感流 */
 .cl-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 278px;
+  grid-auto-flow: dense;
   gap: 20px;
 }
 
 .cl-card {
   min-width: 0;
-  border-radius: 18px;
+  height: 100%;
+  border-radius: 20px;
   border: 1px solid #e5e8ee;
   background: #ffffff;
   padding: 8px 8px 12px;
@@ -76,15 +79,29 @@
   transition: border-color 160ms ease, box-shadow 200ms ease;
 }
 
+.cl-card[data-span="wide"] {
+  grid-column: span 2;
+}
+
+.cl-card[data-span="tall"] {
+  grid-row: span 2;
+}
+
+.cl-card[data-span="feature"] {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
 .cl-card:hover {
   border-color: #c7d0de;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
 }
 
 .cl-card__stage {
   position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: 12px;
+  flex: 1;
+  min-height: 196px;
+  border-radius: 14px;
   background: #f7f8fa;
   border: 1px solid #edf0f4;
   overflow: hidden;
@@ -93,6 +110,31 @@
   justify-content: center;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+/* 原生比例灵感瀑布流（当灵感页存在导入视频/动图时保持无裁切原生纵横比） */
+.cl-grid[data-native-stream="true"] {
+  display: block;
+  columns: 2 380px;
+  column-gap: 20px;
+}
+
+.cl-grid[data-native-stream="true"] .cl-card {
+  break-inside: avoid;
+  height: auto;
+  margin-bottom: 20px;
+}
+
+.cl-grid[data-native-stream="true"] .cl-card[data-has-media="true"] .cl-card__stage {
+  min-height: 0;
+  padding: 0;
+}
+
+.cl-grid[data-native-stream="true"] .cl-card[data-has-media="true"] .cl-ref-media {
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
 }
 
 .cl-card__stage[data-theme="dark"] {
@@ -129,12 +171,19 @@
 }
 
 .cl-stage-scaler {
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: scale(var(--cl-scale, 1));
   transform-origin: center center;
   pointer-events: none;
   flex: none;
+}
+
+/* 缩略舞台已按 640px 画板等比缩放，窄屏视口下保持原 2×2 矩阵比例不折叠为长条 */
+.cl-stage-scaler :is(.abw-grid, .sms-board) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* 卡片底部极简两行 + 圆形复制按钮 */
@@ -959,6 +1008,11 @@
 @media (max-width: 1120px) {
   .cl-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 270px;
+  }
+  .cl-card[data-span="wide"],
+  .cl-card[data-span="feature"] {
+    grid-column: span 2;
   }
   .cl-ref-detail-grid {
     grid-template-columns: 1fr;
@@ -968,6 +1022,40 @@
 @media (max-width: 700px) {
   .cl-grid {
     grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+  }
+  .cl-card,
+  .cl-card[data-span="wide"],
+  .cl-card[data-span="tall"],
+  .cl-card[data-span="feature"] {
+    grid-column: span 1;
+    grid-row: span 1;
+    height: auto;
+  }
+  .cl-card__stage {
+    flex: none;
+    height: 220px;
+    min-height: 220px;
+  }
+  .cl-card[data-span="feature"] .cl-card__stage {
+    height: 248px;
+    min-height: 248px;
+  }
+  .cl-card[data-span="tall"] .cl-card__stage {
+    height: 336px;
+    min-height: 336px;
+  }
+  .cl-card[data-has-media="true"] .cl-card__stage {
+    height: auto;
+  }
+  .cl-card[data-span="feature"] .cl-stage-scaler {
+    transform: scale(0.5);
+  }
+  .cl-card[data-span="wide"] .cl-stage-scaler {
+    transform: scale(0.6);
+  }
+  .cl-card[data-span="tall"] .cl-stage-scaler {
+    transform: scale(0.68);
   }
   .cl-toolbar__right,
   .cl-search {

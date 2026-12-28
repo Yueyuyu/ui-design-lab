@@ -20,9 +20,9 @@ test("每套都有符合实际能力的工作流验收入口", () => {
 test("首页场景卡片在桌面与手机可见，切页、筛选与返回可用", async ({page}) => {
   await page.goto("/#/systems");
   await expect(page.locator(".catalog-card")).toHaveCount(suiteIds.length);
-  await page.getByRole("navigation", {name:"首页导航"}).getByRole("link", {name:"使用方式",exact:true}).click();
+  await page.getByRole("link", {name:"接入与下载",exact:true}).click();
   await expect(page.getByRole("heading",{name:"使用方式",exact:true})).toBeVisible();
-  await page.getByRole("navigation", {name:"首页导航"}).getByRole("link", {name:"设计系统",exact:true}).click();
+  await page.getByRole("navigation", {name:"首页导航"}).getByRole("link", {name:"整套风格",exact:true}).click();
   for (const width of [1334,924,390]) {
     await page.setViewportSize({width,height:906});
     await noOverflow(page);

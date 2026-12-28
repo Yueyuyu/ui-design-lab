@@ -158,6 +158,7 @@ function CircleCopyButton({ onCopyAction, label }) {
 
 function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
   const openDetail = () => navigateHash(`#/recipes/${item.id}`);
+  const span = item.bentoSpan ?? "standard";
 
   const handleQuickCopy = async () => {
     const code = await loadAffectSource(item, styleVariant);
@@ -166,7 +167,12 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
   };
 
   return (
-    <article className="cl-card" data-component-id={item.id} data-kind="component">
+    <article
+      className="cl-card"
+      data-component-id={item.id}
+      data-kind="component"
+      data-span={span}
+    >
       <div
         className="cl-card__stage"
         data-theme={canvasTheme}
@@ -183,10 +189,11 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
       >
         {item.hasClean && <span className="cl-stage-pill">2 styles</span>}
         <div
-          className="cl-stage-scaler" inert
+          className="cl-stage-scaler"
+          inert
           style={{
             width: item.cardWidth,
-            transform: `scale(${item.cardScale})`
+            "--cl-scale": item.cardScale
           }}
         >
           <LoadBoundary>
@@ -245,11 +252,15 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
     ? `复制 ${recipe.title} 单文件源码`
     : `复制 ${recipe.title} 的 AI 指令`;
 
+  const span = hasMedia ? "native" : compMeta?.bentoSpan ?? "standard";
+
   return (
     <article
       className="cl-card"
       data-recipe-id={recipe.id}
       data-kind={hasComponent ? "recipe-component" : "reference"}
+      data-span={span}
+      data-has-media={hasMedia ? "true" : undefined}
     >
       <div
         className="cl-card__stage cl-card__stage--ref"
@@ -275,10 +286,11 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
           )
         ) : hasComponent ? (
           <div
-            className="cl-stage-scaler" inert
+            className="cl-stage-scaler"
+            inert
             style={{
               width: compMeta.cardWidth,
-              transform: `scale(${compMeta.cardScale})`
+              "--cl-scale": compMeta.cardScale
             }}
           >
             <LoadBoundary>
@@ -689,6 +701,7 @@ function ReferenceDetail({ recipe, initialTheme = "light", localMedia, onUploadM
             </div>
 
             <div className="cl-detail-tools">
+              <ChooseEffect item={recipe} />
               {tab === "preview" && (
                 <>
                   <div className="cl-mini-seg" role="group" aria-label="切换画布明暗主题">
@@ -998,6 +1011,32 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
     return filterRecipes(recipes, { query, category: "all" });
   }, [section, query]);
 
+  // 在“全部”视图下以错落 Bento 节奏编排高辨识度大组件与小巧原语
+  const orderedFeed = useMemo(() => {
+    const heroRecipeOrder = [
+      "apple-bento-widgets",
+      "spiral-subscription-calendar",
+      "travel-language-switcher",
+      "spring-micro-interactions"
+    ];
+    if (section === "all" && !normalized) {
+      const refById = new Map(visibleReferences.map((r) => [r.id, r]));
+      const leadRefs = heroRecipeOrder
+        .map((id) => refById.get(id))
+        .filter(Boolean)
+        .map((recipe) => ({ type: "recipe", key: recipe.id, recipe }));
+      const restRefs = visibleReferences
+        .filter((r) => !heroRecipeOrder.includes(r.id))
+        .map((recipe) => ({ type: "recipe", key: recipe.id, recipe }));
+      const affectEntries = visibleAffect.map((item) => ({ type: "affect", key: item.id, item }));
+      return [...leadRefs, ...affectEntries, ...restRefs];
+    }
+    return [
+      ...visibleAffect.map((item) => ({ type: "affect", key: item.id, item })),
+      ...visibleReferences.map((recipe) => ({ type: "recipe", key: recipe.id, recipe }))
+    ];
+  }, [section, normalized, visibleAffect, visibleReferences]);
+
   if (detailAffect) {
     return (
       <AffectComponentDetail
@@ -1023,6 +1062,8 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
 
   const totalCount = affectComponents.length + recipes.length;
   const visibleTotal = visibleAffect.length + visibleReferences.length;
+  const hasUploadedMediaInRefs = visibleReferences.some((r) => Boolean(mediaMap[r.id] ?? r.mediaUrl));
+  const useNativeStream = section === "references" && hasUploadedMediaInRefs;
 
   const tabs = [
     { id: "all", label: "全部", count: totalCount },
@@ -1030,7 +1071,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
     { id: "illustrations", label: "动态插画", count: affectComponents.filter((i) => i.category === "illustrations").length },
     { id: "motion", label: "动效原语", count: affectComponents.filter((i) => i.category === "motion").length },
     { id: "controls", label: "交互控件", count: affectComponents.filter((i) => i.category === "controls").length },
-    { id: "references", label: "灵感参考", count: recipes.length }
+    { id: "references", label: "灵感与录屏", count: recipes.length }
   ];
 
   return (
@@ -1038,7 +1079,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       <PublicPageHeading
         id="recipes-title"
         title="交互与视觉方案库"
-        description="精选可直接复制的单文件零依赖开源组件（affectUI · MIT）与高质感交互灵感，点开即得 1:1 交互预览与完整源码。"
+        description="非对称 Bento 动态舞台：汇集 32 个可直接复制的零依赖单文件组件（affectUI + 原帖精做）与原生比例灵感录屏，点开即得 1:1 交互沙盒与完整源码。"
       />
 
       <div className="cl-toolbar">
@@ -1104,25 +1145,26 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       </div>
 
       {visibleTotal > 0 ? (
-        <div className="cl-grid">
-          {visibleAffect.map((item) => (
-            <AffectCard
-              key={item.id}
-              item={item}
-              styleVariant={styleVariant}
-              canvasTheme={canvasTheme}
-              onNotify={onNotify}
-            />
-          ))}
-          {visibleReferences.map((recipe) => (
-            <ReferenceCard
-              key={recipe.id}
-              recipe={recipe}
-              localMedia={mediaMap[recipe.id] ?? null}
-              canvasTheme={canvasTheme}
-              onNotify={onNotify}
-            />
-          ))}
+        <div className="cl-grid" data-native-stream={useNativeStream ? "true" : undefined}>
+          {orderedFeed.map((entry) =>
+            entry.type === "affect" ? (
+              <AffectCard
+                key={entry.key}
+                item={entry.item}
+                styleVariant={styleVariant}
+                canvasTheme={canvasTheme}
+                onNotify={onNotify}
+              />
+            ) : (
+              <ReferenceCard
+                key={entry.key}
+                recipe={entry.recipe}
+                localMedia={mediaMap[entry.recipe.id] ?? null}
+                canvasTheme={canvasTheme}
+                onNotify={onNotify}
+              />
+            )
+          )}
         </div>
       ) : (
         <div className="catalog-empty">

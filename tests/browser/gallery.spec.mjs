@@ -11,14 +11,12 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => { expect(page.__appErrors).toEqual([]); });
 test("目录选型、全量搜索及直接比较", async ({ page }) => { await catalogFlow(driver(page)); });
 test("手机导航、目录和比较入口", async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); await catalogFlow(driver(page)); });
-test("五个公共导航有独立页面、选中态和可刷新地址", async ({ page }) => {
+test("三个公共主导航及对比与接入工作台有独立页面、选中态和可刷新地址", async ({ page }) => {
   await page.goto("/#/systems");
   for (const [label, route, heading] of [
-    ["交互方案", "recipes", "交互与视觉方案库"],
+    ["组件与灵感", "recipes", "交互与视觉方案库"],
     ["表达词典", "glossary", "UI 表达词典与设计语言速查"],
-    ["使用方式", "usage", "使用方式"],
-    ["同场景对比", "compare", "月度经营复盘"],
-    ["设计系统", "systems", "探索设计体系"]
+    ["整套风格", "systems", "探索设计体系"]
   ]) {
     const link = page.getByRole("navigation", { name: "首页导航" }).getByRole("link", { name: label, exact: true });
     await link.click();
@@ -29,8 +27,16 @@ test("五个公共导航有独立页面、选中态和可刷新地址", async ({
     await page.reload();
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
+
+  // 舞台直达接入页与对比工作台，且刷新与后退均保持有效
+  await page.getByRole("link", { name: "接入与下载", exact: true }).click();
+  await expect(page).toHaveURL(/#\/usage\?suite=/);
+  await expect(page.getByRole("heading", { name: "使用方式", exact: true })).toBeVisible();
   await page.goBack();
+  await expect(page.getByRole("link", { name: "同场景 A/B 对比", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "同场景 A/B 对比", exact: true }).click();
   await expect(page).toHaveURL(/#\/compare$/);
+  await expect(page.getByRole("heading", { name: "月度经营复盘", exact: true })).toBeVisible();
 });
 
 test("统一目录筛选、空结果恢复及套系预览入口", async ({ page }) => {

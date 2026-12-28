@@ -1,10 +1,14 @@
 import { DraftContext, useDesignDraft } from "./draft-context.js";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { BookmarkSimple, Check, Plus, Stack } from "@phosphor-icons/react";
-import { designLanguages, glossaryTerms } from "../registry/glossary.js";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { BookmarkSimple, Check, Copy, Plus, Sparkle, Stack } from "@phosphor-icons/react";
+import { designLanguages, getLanguageById, getTermById, glossaryTerms } from "../registry/glossary.js";
+import { getRecipeById } from "../registry/recipes.js";
 import { getSuiteById, suites } from "../registry/suites.js";
+import { getAffectComponentById } from "./affectui-catalog.jsx";
+import { getRecipeComponentMeta } from "./recipe-components.jsx";
 import { kits } from "./kits.js";
-import { emptyPlan, normalizePlan } from "./design-plan.js";
+import { copyText } from "./copyText.js";
+import { buildDockQuickPrompt, describeEffect, emptyPlan, normalizePlan } from "./design-plan.js";
 import { LoadBoundary } from "./LoadBoundary.jsx";
 import "./design-plan.css";
 
@@ -50,7 +54,7 @@ export function DesignDraftProvider({ children }) {
     }
   };
   const count = Number(Boolean(draft.suiteId)) + draft.effects.length + draft.termIds.length + Number(Boolean(draft.languageId));
-  return <DraftContext.Provider value={{ draft, update, saved, count, show: () => setOpen(true) }}>
+  return <DraftContext.Provider value={{ draft, update, saved, count, open, show: () => setOpen(true) }}>
     {children}
     {open && <LoadBoundary><Suspense fallback={<p className="lab-toast" role="status">正在打开设计方案…</p>}>
       <PlanDialog close={() => setOpen(false)} />
@@ -104,4 +108,91 @@ export function ChooseEffect({ item, variant = "classic", compact = false }) {
     <BookmarkSimple weight={same ? "fill" : "regular"} size={17} aria-hidden="true" />
     {!compact && (same ? "已加入 · 移除" : action)}
   </button>;
+}
+
+export function RecipeDock({ onNotify }) {
+  const { draft, count, open, show } = useDesignDraft();
+  const [copied, setCopied] = useState(false);
+
+  const suite = getSuiteById(draft.suiteId);
+  const kit = kits.find(item => item.id === draft.kitId && item.preferred === suite?.id);
+  const terms = useMemo(() => draft.termIds.map(getTermById).filter(Boolean), [draft.termIds]);
+  const language = getLanguageById(draft.languageId);
+  const effects = useMemo(
+    () =>
+      draft.effects.map(entry =>
+        describeEffect(entry, {
+          component: getAffectComponentById(entry.id),
+          recipe: getRecipeById(entry.id),
+          meta: getRecipeComponentMeta(entry.id)
+        })
+      ),
+    [draft.effects]
+  );
+
+  const quickPrompt = useMemo(
+    () => buildDockQuickPrompt({ suite, kit, effects, terms, language, goal: draft.goal }),
+    [suite, kit, effects, terms, language, draft.goal]
+  );
+
+  if (open || (count === 0 && !draft.goal.trim())) return null;
+
+  const wordCount = terms.length + (language ? 1 : 0);
+
+  const handleCopy = async () => {
+    if (!quickPrompt) {
+      show();
+      return;
+    }
+    try {
+      await copyText(quickPrompt);
+      setCopied(true);
+      onNotify?.("已复制拼装好的完整 AI 设计配方");
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      show();
+    }
+  };
+
+  return (
+    <aside className="recipe-dock" aria-label="AI 设计配方悬浮栏">
+      <button type="button" className="recipe-dock__summary" onClick={show} title="查看与编辑我的设计方案">
+        <Sparkle size={16} weight="fill" className="recipe-dock__sparkle" aria-hidden="true" />
+        <span className="recipe-dock__chips">
+          <span className="recipe-dock__chip" data-highlight={Boolean(suite)}>
+            {suite ? (
+              <>
+                <i
+                  className="recipe-dock__dot"
+                  style={{ backgroundColor: suite.swatches?.[1] ?? suite.swatches?.[0] ?? "#38bdf8" }}
+                />
+                <span>基底: {suite.localizedName}</span>
+              </>
+            ) : (
+              <span>未选基底</span>
+            )}
+          </span>
+          {effects.length > 0 && (
+            <span className="recipe-dock__chip" data-highlight="true">
+              组件 ×{effects.length}
+            </span>
+          )}
+          {wordCount > 0 && (
+            <span className="recipe-dock__chip" data-highlight="true">
+              手感词 ×{wordCount}
+            </span>
+          )}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className={`recipe-dock__copy ${copied ? "is-copied" : ""}`}
+        onClick={handleCopy}
+      >
+        {copied ? <Check size={15} weight="bold" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+        <span>{copied ? "已复制配方" : "一键复制 AI 指令"}</span>
+      </button>
+    </aside>
+  );
 }

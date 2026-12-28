@@ -24,7 +24,7 @@ export async function catalogFlow({ p, goto }) {
     const nav = document.querySelector(".lab-public-header nav").getBoundingClientRect();
     return nav.top >= brand.bottom && nav.width > innerWidth * 0.75;
   }), "手机导航未获得独立完整行");
-  await p.getByRole("navigation", { name: "首页导航" }).getByRole("link", { name: "同场景对比", exact: true }).click();
+  await p.getByRole("link", { name: "同场景 A/B 对比", exact: true }).click();
   await p.getByRole("tab", { name: "Quiet Workspace", exact: true }).waitFor({ state: "visible" });
   await p.getByRole("heading", { name: "月度经营复盘", exact: true }).waitFor({ state: "visible" });
   await noOverflow(p);

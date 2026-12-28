@@ -45,7 +45,7 @@ test("从词典查看案例后返回保留目标、词袋和筛选，缩略图�
   await expect(goal).toHaveValue("个人记账应用");
   await expect(page.getByRole("textbox", {name:/搜索 UI/})).toHaveValue("弹簧");
   await expect(page.getByRole("button", {name:"已加入", exact:true})).toBeVisible();
-  await page.getByRole("link", {name:"交互方案", exact:true}).click();
+  await page.getByRole("link", {name:"组件与灵感", exact:true}).click();
   const card = page.locator('[data-recipe-id="travel-language-switcher"]');
   // macOS WebKit 默认跳过原生按钮，Option+Tab 才会遍历全部控件。
   const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
@@ -53,10 +53,12 @@ test("从词典查看案例后返回保留目标、词袋和筛选，缩略图�
   await expect(card.locator(".cl-card__meta")).toBeFocused();
 });
 
-test("首页首屏展示首排选型入口，外观和搜索共同筛选并恢复", async ({page}) => {
+test("首页首屏展示实时换肤大舞台，外观和搜索共同筛选并恢复", async ({page}) => {
   await page.setViewportSize({width:1440, height:900});
   await page.goto("/#/systems");
-  await expect(page.locator(".catalog-actions").first()).toBeInViewport({ratio:0.95});
+  await expect(page.locator(".live-stage")).toBeInViewport({ratio:0.85});
+  await page.getByRole("tablist", {name:"切换实时体验套系"}).getByRole("tab", {name:/果序/}).click();
+  await expect(page.locator(".live-stage__viewport")).toHaveAttribute("data-ui-system", "orchard-ui");
   const modes = page.getByRole("group", {name:"按外观筛选"});
   await modes.getByRole("button", {name:/深色/}).click();
   await expect(page.locator(".catalog-card")).toHaveCount(2);
@@ -70,12 +72,12 @@ test("首页首屏展示首排选型入口，外观和搜索共同筛选并恢�
   await expect(card).toBeInViewport();
 });
 
-test("窄屏五个公共入口与套系章节完整可达，宽表提示随视口更新", async ({page}) => {
+test("窄屏三个公共主入口与套系章节完整可达，宽表提示随视口更新", async ({page}) => {
   await page.goto("/#/systems");
   for (const width of [320,390,768]) {
     await page.setViewportSize({width,height:844});
     const menu = page.getByRole("navigation",{name:"首页导航"});
-    await expect(menu.getByRole("link")).toHaveCount(5);
+    await expect(menu.getByRole("link")).toHaveCount(3);
     expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   }
   await page.setViewportSize({width:390,height:844});

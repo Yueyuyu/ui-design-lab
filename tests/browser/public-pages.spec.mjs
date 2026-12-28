@@ -8,7 +8,7 @@ test.afterEach(async({page})=>expect(page.__errors).toEqual([]));
 test('应用示例归属套系，旧目录兼容且场景入口保留',async({page})=>{
  await page.goto('/#/kits');
  await expect(page.getByRole('heading',{name:'探索设计体系',exact:true})).toBeVisible();
- await expect(page.getByRole('navigation',{name:'首页导航'}).getByRole('link')).toHaveCount(5);
+ await expect(page.getByRole('navigation',{name:'首页导航'}).getByRole('link')).toHaveCount(3);
  for (const suiteId of new Set(kits.map(kit=>kit.preferred))) {
   await page.goto(`/#/systems/${suiteId}/patterns`);
   await expect(page.getByRole('heading',{name:'应用示例',exact:true})).toBeVisible();

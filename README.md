@@ -10,11 +10,11 @@ Beta 接入：收到 Starter 后解压，运行 `npm install` 和 `npm run dev`�
 
 ## 使用设计套系与轻量方案库
 
-仓库现在采用“一重两轻”三层结构：
+仓库现在采用“三大入口 + 全局 `⌘K` 速查 + 底部悬浮 AI 配方 Dock”的工作台展示架构：
 
-- **完整设计系统（`#/systems`）**：面向整套产品的独立视觉语言、Token、七态组件与消费包。
-- **交互与视觉方案库（`#/recipes`）**：三列无顶栏极简组件与灵感画廊（见 [方案库说明](design-recipes/README.md)），内置 28 个来自 [affectUI](https://github.com/flohoeller/affectui)（MIT）的零依赖单文件 React 组件，以及 4 套基于精选交互灵感原创实现的零依赖单文件还原组件（`libraries/recipes/*.tsx`）与品牌字标定稿，均支持点开 `#/recipes/<id>` 查看 1:1 实时交互预览、完整单文件源码、原帖四要素拆解及本机 `.local-cache/recipe-media/` 录屏对照。
-- **UI 表达词典与设计语言速查（`#/glossary`）**：用大白话反查 24 个高频 UI 表达词与 7 套常见设计语言锚点，勾选后在“需求词袋拼装器”中一键生成清晰的 AI 需求指令。
+- **整套风格（`#/systems`）**：首屏提供 **8 套设计系统 0 秒实时换肤大舞台**（点选胶囊即时在真实业务场景间切皮肤、切密度、一键复制 AI 接入指令或直达 A/B 对比 `#/compare` 与接入下载 `#/usage`），下方附带全部独立套系名片。
+- **组件与灵感（`#/recipes`）**：采用**非对称 Bento 错落动态舞台 + 原生比例灵感流**（见 [方案库说明](design-recipes/README.md)），内置 28 个 [affectUI](https://github.com/flohoeller/affectui)（MIT）零依赖单文件组件与 4 套原帖精做零依赖单文件还原组件（`libraries/recipes/*.tsx`），支持点开 `#/recipes/<id>` 查看 1:1 实时交互预览、完整源码与本机 `.local-cache/recipe-media/` 录屏对照。
+- **表达词典（`#/glossary`）**：左侧为 **24 张可视化微动效词卡**（用直观小动画呈现弹簧过冲、模糊换词、等宽数字、边缘渐隐等手感）与 7 套风格锚点，右侧为**粘性实时需求配方台**；跨页面挑选的基底、组件与手感词条会自动汇聚到屏幕底部的 **AI 设计配方悬浮 Dock** 一键复制给 Agent。
 
 ### 组合自己的设计方案
 

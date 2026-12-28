@@ -56,3 +56,24 @@ export function buildPlanInstruction({ suite, kit, effects, terms, language, goa
   parts.push("请验证主要操作、窄屏布局、键盘访问和减少动态效果偏好，说明验证结果和仍需确认的内容。");
   return parts.filter(Boolean).join("\n\n");
 }
+
+export function buildDockQuickPrompt({ suite, kit, effects, terms, language, goal }) {
+  const full = buildPlanInstruction({ suite, kit, effects, terms, language, goal });
+  if (full) return full;
+  const parts = [goal.trim() && "项目需求\n" + goal.trim()];
+  if (language) {
+    parts.push("整体风格锚点 · " + language.name + "\n" + language.anchorPrompt);
+  }
+  if (effects.length) {
+    parts.push([
+      "复用单文件组件与交互参考",
+      ...effects.filter(item => !item.missing).map(item =>
+        `- ${item.title}（${item.reference ? "设计参考" : item.style ?? "单文件源码"}） · ${item.path}\n  ${item.summary}`
+      )
+    ].join("\n"));
+  }
+  if (terms.length) {
+    parts.push("界面与微交互要求\n" + terms.map(term => `- ${term.term} · ${term.prompt}`).join("\n"));
+  }
+  return parts.filter(Boolean).join("\n\n");
+}
