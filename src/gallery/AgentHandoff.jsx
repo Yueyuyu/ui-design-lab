@@ -1,3 +1,4 @@
+import { ChooseSuite } from "./DesignDraft.jsx";
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowRight, Check, Copy} from '@phosphor-icons/react';
 import {suites} from '../registry/suites.js';
@@ -43,6 +44,7 @@ export function AgentHandoff({suite, kit, onSuiteChange}) {
     </button>
     {unavailable && <p className="agent-copy-error" role="alert">此套系暂时无法生成接入指令，请选择其他套系，或展开下方“手动接入”。</p>}
     <div className="agent-handoff-help"><p>在你的项目中粘贴指令，再告诉 Agent 你想做什么。</p><button type="button" aria-expanded={showInstruction} aria-controls="agent-instruction" onClick={() => setShowInstruction(value => !value)}>{showInstruction ? '收起指令内容' : '查看指令内容'}<ArrowRight size={20} aria-hidden="true"/></button></div>
+    <ChooseSuite suite={suite} kit={kit} />
     <p className="agent-compatible">适用于 Codex、Claude Code、Cursor 等</p>
     <p className={copyStatus === 'error' ? 'agent-copy-error' : 'public-sr-only'} role="status">{copyStatus === 'copied' ? '已复制，可以粘贴到你的 Agent。' : copyStatus === 'error' ? '复制失败，指令已展开，请选中文字手动复制。' : ''}</p>
     <div id="agent-instruction" className="agent-instruction" hidden={!showInstruction} tabIndex={-1} ref={instructionRef}>

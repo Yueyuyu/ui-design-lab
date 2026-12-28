@@ -1,3 +1,4 @@
+import { ChooseSuite } from "./DesignDraft.jsx";
 import './comparison/focused-comparison.css';
 import { recordEvent } from "./telemetry.js";
 import { PublicPageHeading } from "./PublicPageHeading.jsx";
@@ -126,6 +127,7 @@ export function SuiteComparison({ onNotify, onOpenSuite }) {
             <button type="button" role="tab" aria-selected={activeSlot === "a"} data-active={activeSlot === "a" ? "true" : "false"} onClick={() => changeSlot("a")}>{suiteA.displayName}</button>
             <button type="button" role="tab" aria-selected={activeSlot === "b"} data-active={activeSlot === "b" ? "true" : "false"} onClick={() => changeSlot("b")}>{suiteB.displayName}</button>
           </div>
+          <ChooseSuite suite={activeSuite} />
           {activeSuite.status !== "draft" && <a className="comparison-adopt" href={`#/usage?suite=${activeSuite.id}`}>采用{activeSuite.localizedName} →</a>}
         </div>
 

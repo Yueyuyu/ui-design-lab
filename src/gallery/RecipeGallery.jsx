@@ -1,3 +1,4 @@
+import { ChooseEffect } from "./DesignDraft.jsx";
 import { useDirectory } from "./useDirectory.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -199,6 +200,7 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
           <h2>{item.title}</h2>
           <p>{item.zhTitle} · {item.summary}</p>
         </button>
+        <ChooseEffect item={item} variant={styleVariant} compact />
         <CircleCopyButton label={`复制 ${item.title} 单文件源码`} onCopyAction={handleQuickCopy} />
       </footer>
     </article>
@@ -310,6 +312,7 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
           <h2>{recipe.title}</h2>
           <p>{recipe.summary}</p>
         </button>
+        <ChooseEffect item={recipe} compact />
         <CircleCopyButton label={copyLabel} onCopyAction={handleQuickCopy} />
       </footer>
     </article>
@@ -426,6 +429,7 @@ function AffectComponentDetail({ item, initialStyle, initialTheme, onNotify }) {
         </div>
 
         <div className="cl-detail-tools">
+          <ChooseEffect item={item} variant={styleVariant} />
           {item.hasClean && (
             <div className="cl-mini-seg" role="group" aria-label="切换组件风格">
               <button
@@ -641,6 +645,7 @@ function ReferenceDetail({ recipe, initialTheme = "light", localMedia, onUploadM
           <p>{recipe.summary}</p>
         </div>
         <div className="cl-detail-source-line">
+          <ChooseEffect item={recipe} />
           {compMeta && (
             <>
               <span>单文件零依赖还原组件 · MIT License</span>
@@ -997,7 +1002,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
     return (
       <AffectComponentDetail
         item={detailAffect}
-        initialStyle={styleVariant}
+        initialStyle={new URLSearchParams(window.location.hash.split("?")[1]).get("style") === "clean" ? "clean" : styleVariant}
         initialTheme={canvasTheme}
         onNotify={onNotify}
       />

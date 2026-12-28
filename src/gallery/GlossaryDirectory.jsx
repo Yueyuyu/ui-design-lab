@@ -84,8 +84,8 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
             </h2>
             <p>
               {hasSelection
-                ? `已选 ${selectedLanguage ? "1 套设计语言 + " : ""}${selectedTerms.length} 个表达词，可直接复制发给 AI。`
-                : "点选下方任意“高频词条”或“设计语言锚点”，这里会自动帮你拼成一段清晰的 UI 描述。"}
+                ? `已选 ${selectedLanguage ? "1 套设计语言 + " : ""}${selectedTerms.length} 个表达词，已同步到「我的设计方案」。`
+                : "选词、选风格或输入需求，会自动同步到「我的设计方案」。"}
             </p>
           </div>
           {hasSelection && (

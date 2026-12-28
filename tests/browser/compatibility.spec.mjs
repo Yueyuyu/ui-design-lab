@@ -41,6 +41,9 @@ test("首页场景卡片在桌面与手机可见，切页、筛选与返回可�
   await page.getByRole("button",{name:"进入 Quiet Workspace",exact:true}).click();
   await expect(page.getByRole("heading",{name:"组件目录",exact:true})).toBeVisible();
   await page.goBack();
+  await expect(page.getByRole("textbox",{name:"搜索全部套系"})).toHaveValue("Quiet Workspace");
+  await expect(page.locator(".catalog-card")).toHaveCount(1);
+  await page.getByRole("button", {name:"清除搜索"}).click();
   await expect(page.locator(".catalog-card")).toHaveCount(suiteIds.length);
 });
 

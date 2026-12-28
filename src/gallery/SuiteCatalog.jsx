@@ -1,3 +1,4 @@
+import { ChooseSuite } from "./DesignDraft.jsx";
 import { ArrowRight, ArrowUpRight, Circle, CircleHalf, MagnifyingGlass, Moon, Stack, Sun, X } from "@phosphor-icons/react";
 import { useDirectory } from "./useDirectory.js";
 import { useEffect, useMemo } from "react";
@@ -28,6 +29,7 @@ function SuiteCard({ suite, onOpenSuite }) {
           <span className="catalog-card__mode" data-mode={suite.modes.length > 1 ? "mixed" : suite.modes[0]}><ModeIcon size={16} weight="duotone" aria-hidden="true" />{suite.modes.map(mode => mode === "light" ? "浅色" : "深色").join(" / ")}</span>
           <span className="catalog-card__version">v{suite.version}</span>
         </div>
+        <div className="catalog-actions"><ChooseSuite suite={suite} /></div>
       </div>
     </article>
   );

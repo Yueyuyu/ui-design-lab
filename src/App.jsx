@@ -1,3 +1,4 @@
+import { PlanButton } from "./gallery/DesignDraft.jsx";
 import {documentationAliases} from "./gallery/docs/navigation.js";
 import {SuiteCover} from "./gallery/SuiteCover.jsx";
 import {recordEvent} from "./gallery/telemetry.js";
@@ -84,7 +85,10 @@ function PublicHeader({ activeView, onHome }) {
           { view: "compare", href: "#/compare", label: "同场景对比" }
         ].map(item => <a key={item.view} href={item.href} aria-current={activeView === item.view ? "page" : undefined}>{item.label}</a>)}
       </nav>
-      <a className="public-repository" href="https://github.com/Yueyuyu/ui-design-lab" target="_blank" rel="noreferrer" aria-label="GitHub 仓库（新窗口打开）"><img className="public-repository__mark" src={githubMark} width="30" height="30" alt="" /><span>GitHub</span><ArrowUpRight size={21} aria-hidden="true" /></a>
+      <div className="lab-header-actions">
+        <PlanButton />
+        <a className="public-repository" href="https://github.com/Yueyuyu/ui-design-lab" target="_blank" rel="noreferrer" aria-label="GitHub 仓库（新窗口打开）"><img className="public-repository__mark" src={githubMark} width="30" height="30" alt="" /><span>GitHub</span><ArrowUpRight size={21} aria-hidden="true" /></a>
+      </div>
     </header>
   );
 }
