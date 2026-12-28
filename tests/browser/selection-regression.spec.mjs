@@ -50,3 +50,44 @@ test("从词典查看案例后返回保留目标、词袋和筛选，缩略图�
   await card.locator(".cl-card__stage").press("Tab");
   await expect(card.locator(".cl-card__meta")).toBeFocused();
 });
+
+test("首页首屏展示首排选型入口，外观和搜索共同筛选并恢复", async ({page}) => {
+  await page.setViewportSize({width:1440, height:900});
+  await page.goto("/#/systems");
+  await expect(page.locator(".catalog-actions").first()).toBeInViewport({ratio:0.95});
+  const modes = page.getByRole("group", {name:"按外观筛选"});
+  await modes.getByRole("button", {name:/深色/}).click();
+  await expect(page.locator(".catalog-card")).toHaveCount(2);
+  await page.getByRole("textbox", {name:"搜索全部套系"}).fill("库存");
+  await page.getByRole("button", {name:"重置筛选"}).click();
+  const card = page.locator('[data-suite-id="clearline-console"]');
+  await expect(card.getByRole("link",{name:"用于我的项目"})).toHaveAttribute("href","#/usage?suite=clearline-console");
+  await card.getByRole("link", {name:"体验示例"}).click();
+  await expect(page).toHaveURL(/#\/scenes\/projects$/);
+  await page.goBack();
+  await expect(card).toBeInViewport();
+});
+
+test("窄屏五个公共入口与套系章节完整可达，宽表提示随视口更新", async ({page}) => {
+  await page.goto("/#/systems");
+  for (const width of [320,390,768]) {
+    await page.setViewportSize({width,height:844});
+    const menu = page.getByRole("navigation",{name:"首页导航"});
+    await expect(menu.getByRole("link")).toHaveCount(5);
+    expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"进入 Clearline Console"}).click();
+  const nav = page.getByRole("navigation", {name:"Clearline Console 文档"});
+  await expect(nav.getByRole("button",{name:/接入指南/})).toBeInViewport();
+  const hint = page.getByText("左右滑动表格，查看其余列").first();
+  await expect(hint).toBeVisible();
+  const table = page.locator("table").first();
+  expect(await table.evaluate(el => {
+    const scroller = el.parentElement;
+    scroller.scrollLeft = scroller.scrollWidth;
+    return scroller.scrollLeft > 0 && scroller.getBoundingClientRect().right <= innerWidth;
+  })).toBeTruthy();
+  await page.setViewportSize({width:1440,height:900});
+  await expect(hint).not.toBeVisible();
+});

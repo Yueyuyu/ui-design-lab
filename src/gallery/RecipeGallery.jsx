@@ -1042,12 +1042,12 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       />
 
       <div className="cl-toolbar">
-        <div className="cl-pills" role="group" aria-label="按分类筛选组件与方案">
+        <div className="lab-filters" role="group" aria-label="按分类筛选组件与方案">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
-              className="cl-pill"
+              className="lab-filter"
               aria-pressed={section === tab.id}
               onClick={() => setSection(tab.id)}
             >

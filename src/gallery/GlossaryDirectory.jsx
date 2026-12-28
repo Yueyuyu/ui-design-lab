@@ -166,10 +166,10 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
           </label>
         </div>
 
-        <div className="recipes-pills glossary-pills" role="group" aria-label="按维度筛选高频词">
+        <div className="lab-filters glossary-pills" role="group" aria-label="按维度筛选高频词">
           <button
             type="button"
-            className="recipes-pill"
+            className="lab-filter"
             aria-pressed={category === "all"}
             onClick={() => change({category: "all"})}
           >
@@ -180,7 +180,7 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
             <button
               key={item.id}
               type="button"
-              className="recipes-pill"
+              className="lab-filter"
               aria-pressed={category === item.id}
               onClick={() => change({category: item.id})}
             >

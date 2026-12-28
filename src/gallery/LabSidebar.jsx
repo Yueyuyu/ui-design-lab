@@ -51,7 +51,11 @@ export function LabSidebar({ currentSuite, navigation = [], componentEntries=[],
               aria-current={activePage === item.id ? "page" : undefined}
               onClick={() => onNavigate(item.id)}
             >
-              <Icon size={17} aria-hidden="true" />{item.label}<span>{item.index}</span>
+              <Icon size={17} aria-hidden="true" />
+              {item.label === "设计与行为规范"
+                ? <span className="lab-guidance-label">设计<span>与行为</span>规范</span>
+                : item.label}
+              <span>{item.index}</span>
             </button>
             </Fragment>
           );

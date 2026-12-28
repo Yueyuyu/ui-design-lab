@@ -13,18 +13,58 @@
   font-family:var(--public-font);
 }
 .lab-public-app .public-container { max-width:1487px; margin:auto; padding:0 54px 40px; }
-.public-intro { padding:56px 0 32px; text-align:center; }
-.public-intro h1 { margin:0; color:var(--public-text); font-size:48px; font-weight:700; line-height:1.3; letter-spacing:-.025em; }
-.public-intro > p { margin:14px 0 0; color:#788396; font-size:22px; font-weight:500; line-height:1.6; text-wrap:pretty; }
+.public-intro { padding:32px 0 24px; text-align:center; }
+.public-intro h1 { text-wrap:balance; margin:0; color:var(--public-text); font-size:40px; font-weight:700; line-height:1.3; letter-spacing:-.025em; }
+.public-intro > p { margin:8px 0 0; color:#617085; font-size:18px; font-weight:500; line-height:1.6; text-wrap:pretty; }
 .public-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding-bottom:24px; }
 .public-toolbar--end { justify-content:flex-end; }
 .lab-public-header[data-view="compare"] { position:relative; top:auto; backdrop-filter:none; }
 @media(max-width:1200px) { .lab-public-app .public-container { padding-inline:32px; } }
-@media(max-width:1000px) { .public-intro h1 { font-size:44px; } }
+@media(max-width:1000px) { .public-intro h1 { font-size:36px; } }
 @media(max-width:700px) {
   .lab-public-app .public-container { padding:0 20px 28px; }
-  .public-intro { padding:38px 0 28px; }
+  .public-intro { padding:24px 0 20px; }
   .public-intro h1 { font-size:clamp(30px,8.5vw,40px); }
-  .public-intro > p { margin-top:12px; font-size:16px; }
+  .public-intro > p { margin-top:6px; font-size:15px; }
   .public-toolbar { gap:12px; padding-bottom:20px; }
+}
+
+/* 公共目录、交互方案和词典共用选择态。 */
+.lab-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lab-public-app .lab-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid #dfe4ec;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.lab-filter:hover {
+  background: #f3f5f8;
+  color: #111827;
+}
+
+.lab-filter[aria-pressed="true"] {
+  background: #171b24;
+  border-color: #171b24;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.lab-filter small {
+  font-size: 12px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
 }

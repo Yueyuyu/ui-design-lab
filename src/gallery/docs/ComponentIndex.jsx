@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {ArrowUpRight} from '@phosphor-icons/react';
 import {ComponentExample} from './ComponentExample.jsx';
 import {ComponentMasonry} from './ComponentMasonry.jsx';
@@ -9,8 +9,24 @@ const widePreviews=new Set(['DateRange','Table','DataTable','ProjectTable','Data
 const selfContainedPreviews=new Set(['AssetSummary','PerformancePanel','HoldingsPanel','PnlCalendar','MonthlyReturns','ExposurePanel','StrategyPanel','TaskLight','StoryCard','ProjectDetails','RecordDetail','Database','Card','Panel','Notification','Callout','SettingsGroup','Composer','AppLauncher','CommandMenu','IconPicker']);
 function ComponentPreview({suite,entry,kit,examples}) {
  const wide=widePreviews.has(entry.suffix);
+ const preview = useRef(null);
+ const [scrollable, setScrollable] = useState(false);
+ useLayoutEffect(() => {
+   if (!wide || typeof ResizeObserver === 'undefined') return;
+   const table = preview.current.querySelector('table');
+   if (!table) return;
+   const container = table.parentElement;
+   const measure = () => setScrollable(container.scrollWidth > container.clientWidth &&
+     ['auto', 'scroll'].includes(getComputedStyle(container).overflowX));
+   const observer = new ResizeObserver(measure);
+   observer.observe(container);
+   observer.observe(table);
+   return () => observer.disconnect();
+ }, [wide]);
  return <li className="doc-index-item" data-component={entry.id} data-category={componentGroup(entry)} data-layout={wide?'wide':'control'} data-presentation={selfContainedPreviews.has(entry.suffix)?'component':'surface'}>
-  <div className="doc-index-preview" role="group" aria-label={`${entry.title}预览`}><ComponentExample entry={entry} kit={kit} prefix={suite.componentPrefix} custom={examples[entry.exportName]} catalog/></div>
+  <div ref={preview} className="doc-index-preview" role="group" aria-label={`${entry.title}预览`}>
+   {scrollable && <p className="doc-scroll-hint">左右滑动表格，查看其余列</p>}
+   <ComponentExample entry={entry} kit={kit} prefix={suite.componentPrefix} custom={examples[entry.exportName]} catalog/></div>
   <footer className="doc-index-caption"><a className="doc-index-link" href={componentHref(suite.id,entry.id)} title={`查看${entry.title}的用法与代码`}><strong>{entry.title}</strong><ArrowUpRight size={14} aria-hidden="true"/></a></footer>
  </li>;
 }

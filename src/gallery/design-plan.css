@@ -90,7 +90,6 @@ body:has(.plan-panel[open]) { overflow: hidden; }
   .plan-panel header, .plan-panel footer, .plan-scroll { padding: 16px; }
   .plan-panel footer button { gap: 4px; padding: 6px; }
 }
-.catalog-actions { margin-top: 14px; }
 @media(max-width: 370px) {
   .lab-header-actions .plan-trigger > span:first-of-type { display: none; }
   .lab-header-actions .plan-trigger > svg { display: block; }

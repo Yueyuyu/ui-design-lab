@@ -16,7 +16,8 @@ export function useDirectory(name, defaults, active = true) {
         window.scrollTo({ top: saved.top, behavior: "instant" });
       }
     });
-    const remember = () => {
+    const remember = event => {
+      if (event.type === "keydown" && !["Enter", " "].includes(event.key)) return;
       if (window.location.hash !== hash) return;
       const directory = { name, filters, top: window.scrollY };
       window.history.replaceState({ ...window.history.state, directory }, "");
