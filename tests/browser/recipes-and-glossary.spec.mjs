@@ -15,34 +15,45 @@ test.afterEach(async ({ page }) => {
   expect(page.__errors).toEqual([]);
 });
 
-test("方案库以非对称 Bento 动态舞台展示 28 个开源组件与 5 条灵感方案，支持筛选、双风格/明暗切换、⌘K 快搜与快捷复制", async ({ page }) => {
+test("方案库以无外框自适应高度纯瀑布流展示 28 个开源组件与 5 条灵感方案，支持筛选、双风格/明暗切换、⌘K 快搜与快捷复制", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/#/recipes");
   await expect(page.getByRole("heading", { name: "交互与视觉方案库", exact: true })).toBeVisible();
   await expect(page.locator("[data-component-id]")).toHaveCount(28);
   await expect(page.locator("[data-recipe-id]")).toHaveCount(5);
 
-  // 校验所有卡片均为“无顶栏画框 + 极简底栏”，且非对称 Bento 跨列/跨行尺寸层次生效、零横向溢出
+  // 校验三列纯瀑布流：零外层框/零舞台嵌套框、各列首卡底边自然错落不对齐、多种真实组件高度、零横向溢出
   const layoutAudit = await page.evaluate(() => {
-    const gridRect = document.querySelector(".cl-grid").getBoundingClientRect();
+    const gridRect = document.querySelector(".cl-waterfall").getBoundingClientRect();
+    const cols = [...document.querySelectorAll(".cl-waterfall__col")];
     const cards = [...document.querySelectorAll(".cl-card")];
+    const stages = [...document.querySelectorAll(".cl-card__stage")];
     const firstChildClasses = cards.map((card) => card.firstElementChild?.className ?? "");
-    const featureRect = document.querySelector('.cl-card[data-span="feature"]').getBoundingClientRect();
-    const tallRect = document.querySelector('.cl-card[data-span="tall"]').getBoundingClientRect();
-    const stdRect = document.querySelector('.cl-card[data-span="standard"]').getBoundingClientRect();
+    const allBorderless =
+      cards.every((el) => getComputedStyle(el).borderTopWidth === "0px") &&
+      stages.every((el) => getComputedStyle(el).borderTopWidth === "0px");
+    const firstRowBottoms = cols
+      .map((col) => col.querySelector(".cl-card")?.getBoundingClientRect().bottom ?? 0)
+      .filter(Boolean);
+    const topSpread = Math.max(...firstRowBottoms) - Math.min(...firstRowBottoms);
+    const heightBuckets = new Set(stages.map((el) => Math.round(el.getBoundingClientRect().height / 35)));
     const overflowCount = cards.filter((card) => card.getBoundingClientRect().right > gridRect.right + 2).length;
     return {
+      colCount: cols.length,
       cardCount: cards.length,
       allStageFirst: firstChildClasses.every((cls) => cls.includes("cl-card__stage")),
-      featureWider: featureRect.width > stdRect.width * 1.6,
-      tallHigher: tallRect.height > stdRect.height * 1.6,
+      allBorderless,
+      topSpread,
+      distinctHeightBuckets: heightBuckets.size,
       overflowCount
     };
   });
+  expect(layoutAudit.colCount).toBe(3);
   expect(layoutAudit.cardCount).toBe(33);
   expect(layoutAudit.allStageFirst).toBe(true);
-  expect(layoutAudit.featureWider).toBe(true);
-  expect(layoutAudit.tallHigher).toBe(true);
+  expect(layoutAudit.allBorderless).toBe(true);
+  expect(layoutAudit.topSpread).toBeGreaterThan(120);
+  expect(layoutAudit.distinctHeightBuckets).toBeGreaterThanOrEqual(5);
   expect(layoutAudit.overflowCount).toBe(0);
 
   // 验证全局 ⌘K 搜索面板可跨层检索并一键复制源码

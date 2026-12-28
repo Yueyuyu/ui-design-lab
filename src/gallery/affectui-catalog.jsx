@@ -12,7 +12,7 @@ import { OtpInput } from "../../libraries/affectui/components/otp-input.tsx";
 import { Rating } from "../../libraries/affectui/components/rating.tsx";
 import { ReactionBar } from "../../libraries/affectui/components/reaction-bar.tsx";
 import { DatePicker } from "../../libraries/affectui/components/date-picker.tsx";
-import { ColorPicker } from "../../libraries/affectui/components/color-picker.tsx";
+import { ColorPicker, ColorPickerPanel } from "../../libraries/affectui/components/color-picker.tsx";
 import { TagInput } from "../../libraries/affectui/components/tag-input.tsx";
 import { Switch } from "../../libraries/affectui/components/switch.tsx";
 import { CodeBlock } from "../../libraries/affectui/components/code-block.tsx";
@@ -58,8 +58,9 @@ export const affectComponents = [
     classicPath: "components/thinking-loader.tsx",
     cleanPath: "components/thinking-loader-clean.tsx",
     hasClean: true,
-    cardScale: 1,
-    cardWidth: 260,
+    naturalWidth: 230,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["AI Agent", "加载状态", "微动效", "单文件"]
   },
   {
@@ -71,9 +72,8 @@ export const affectComponents = [
     classicPath: "components/tool-call-card.tsx",
     cleanPath: "components/tool-call-card-clean.tsx",
     hasClean: true,
-    bentoSpan: "wide",
-    cardScale: 0.92,
-    cardWidth: 460,
+    naturalWidth: 440,
+    waterfallWeight: 0.62,
     tags: ["AI Agent", "Tool Call", "JSON 高亮", "折叠分组"]
   },
   {
@@ -85,8 +85,8 @@ export const affectComponents = [
     classicPath: "components/decision-inbox.tsx",
     cleanPath: "components/decision-inbox-clean.tsx",
     hasClean: true,
-    cardScale: 0.68,
-    cardWidth: 420,
+    naturalWidth: 410,
+    waterfallWeight: 0.68,
     tags: ["AI Agent", "审批流", "折叠列表", "状态反馈"]
   },
   {
@@ -98,8 +98,8 @@ export const affectComponents = [
     classicPath: "components/smart-recommendation.tsx",
     cleanPath: "components/smart-recommendation-clean.tsx",
     hasClean: true,
-    cardScale: 0.62,
-    cardWidth: 430,
+    naturalWidth: 410,
+    waterfallWeight: 0.74,
     tags: ["AI Agent", "推荐决策", "置信度", "撤销"]
   },
   {
@@ -111,8 +111,8 @@ export const affectComponents = [
     classicPath: "components/progress-tracker.tsx",
     cleanPath: "components/progress-tracker-clean.tsx",
     hasClean: true,
-    cardScale: 0.62,
-    cardWidth: 410,
+    naturalWidth: 390,
+    waterfallWeight: 0.64,
     tags: ["进度清单", "Onboarding", "步骤反馈"]
   },
   {
@@ -124,8 +124,9 @@ export const affectComponents = [
     classicPath: "components/change-summary.tsx",
     cleanPath: "components/change-summary-clean.tsx",
     hasClean: true,
-    cardScale: 0.62,
-    cardWidth: 400,
+    naturalWidth: 390,
+    flush: true,
+    waterfallWeight: 0.56,
     tags: ["指标汇总", "语义箭头", "数据概览"]
   },
   {
@@ -137,8 +138,8 @@ export const affectComponents = [
     classicPath: "components/notification-stack.tsx",
     cleanPath: "components/notification-stack-clean.tsx",
     hasClean: true,
-    cardScale: 0.72,
-    cardWidth: 400,
+    naturalWidth: 380,
+    waterfallWeight: 0.58,
     tags: ["通知栈", "叠层卡片", "纹理装饰"]
   },
 
@@ -152,9 +153,8 @@ export const affectComponents = [
     classicPath: "illustrations/model-orbit.tsx",
     cleanPath: null,
     hasClean: false,
-    bentoSpan: "wide",
-    cardScale: 0.72,
-    cardWidth: 520,
+    naturalWidth: 500,
+    waterfallWeight: 0.70,
     tags: ["动态插画", "拖拽惯性", "AI 模型", "SVG"]
   },
   {
@@ -166,9 +166,8 @@ export const affectComponents = [
     classicPath: "illustrations/cover-flow.tsx",
     cleanPath: null,
     hasClean: false,
-    bentoSpan: "wide",
-    cardScale: 0.68,
-    cardWidth: 580,
+    naturalWidth: 540,
+    waterfallWeight: 0.68,
     tags: ["3D 动效", "封面流", "倒影", "弹簧物理"]
   },
   {
@@ -180,9 +179,8 @@ export const affectComponents = [
     classicPath: "illustrations/layer-stack.tsx",
     cleanPath: null,
     hasClean: false,
-    bentoSpan: "wide",
-    cardScale: 0.84,
-    cardWidth: 480,
+    naturalWidth: 460,
+    waterfallWeight: 0.76,
     tags: ["动态插画", "等距 3D", "架构展示"]
   },
   {
@@ -194,9 +192,8 @@ export const affectComponents = [
     classicPath: "illustrations/integration-beam.tsx",
     cleanPath: null,
     hasClean: false,
-    bentoSpan: "wide",
-    cardScale: 0.84,
-    cardWidth: 500,
+    naturalWidth: 480,
+    waterfallWeight: 0.60,
     tags: ["动态插画", "数据流", "集成架构"]
   },
   {
@@ -208,8 +205,8 @@ export const affectComponents = [
     classicPath: "illustrations/model-wheel.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.74,
-    cardWidth: 380,
+    naturalWidth: 360,
+    waterfallWeight: 0.76,
     tags: ["3D 滚筒", "动态插画", "模型列表"]
   },
   {
@@ -221,8 +218,8 @@ export const affectComponents = [
     classicPath: "illustrations/enrichment-orbit.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.88,
-    cardWidth: 300,
+    naturalWidth: 260,
+    waterfallWeight: 0.78,
     tags: ["动态插画", "轨道动效", "SVG"]
   },
   {
@@ -234,8 +231,8 @@ export const affectComponents = [
     classicPath: "illustrations/ghosted-chat.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 0.86,
-    cardWidth: 330,
+    naturalWidth: 300,
+    waterfallWeight: 0.66,
     tags: ["动态插画", "聊天气泡", "悬停微交互"]
   },
 
@@ -249,8 +246,9 @@ export const affectComponents = [
     classicPath: "motion/number-ticker.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 1,
-    cardWidth: 260,
+    naturalWidth: 210,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["动效原语", "等宽数字", "计数器"]
   },
   {
@@ -262,8 +260,9 @@ export const affectComponents = [
     classicPath: "motion/text-reveal.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 1,
-    cardWidth: 300,
+    naturalWidth: 280,
+    stagePad: "compact",
+    waterfallWeight: 0.38,
     tags: ["动效原语", "文字动效", "错峰入场"]
   },
   {
@@ -275,8 +274,9 @@ export const affectComponents = [
     classicPath: "motion/shimmer-loader.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 1,
-    cardWidth: 280,
+    naturalWidth: 270,
+    stagePad: "compact",
+    waterfallWeight: 0.44,
     tags: ["动效原语", "流光", "骨架屏"]
   },
   {
@@ -288,8 +288,9 @@ export const affectComponents = [
     classicPath: "motion/grid-background.tsx",
     cleanPath: null,
     hasClean: false,
-    cardScale: 1,
-    cardWidth: 320,
+    naturalWidth: 360,
+    stagePad: "bleed",
+    waterfallWeight: 0.50,
     tags: ["动效原语", "背景材质", "纯 CSS"]
   },
 
@@ -303,8 +304,9 @@ export const affectComponents = [
     classicPath: "components/segmented-control.tsx",
     cleanPath: "components/segmented-control-clean.tsx",
     hasClean: true,
-    cardScale: 0.92,
-    cardWidth: 330,
+    naturalWidth: 300,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["分段控制器", "物理拉伸", "拖拽交互"]
   },
   {
@@ -316,8 +318,9 @@ export const affectComponents = [
     classicPath: "components/button.tsx",
     cleanPath: "components/button-clean.tsx",
     hasClean: true,
-    cardScale: 0.94,
-    cardWidth: 320,
+    naturalWidth: 240,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["基础控件", "按钮", "Loading 流光"]
   },
   {
@@ -329,8 +332,9 @@ export const affectComponents = [
     classicPath: "components/otp-input.tsx",
     cleanPath: "components/otp-input-clean.tsx",
     hasClean: true,
-    cardScale: 0.78,
-    cardWidth: 360,
+    naturalWidth: 350,
+    stagePad: "compact",
+    waterfallWeight: 0.42,
     tags: ["表单控件", "验证码", "状态反馈"]
   },
   {
@@ -342,8 +346,9 @@ export const affectComponents = [
     classicPath: "components/rating.tsx",
     cleanPath: "components/rating-clean.tsx",
     hasClean: true,
-    cardScale: 1,
-    cardWidth: 260,
+    naturalWidth: 210,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["评分", "反馈控件", "微交互"]
   },
   {
@@ -355,8 +360,9 @@ export const affectComponents = [
     classicPath: "components/reaction-bar.tsx",
     cleanPath: "components/reaction-bar-clean.tsx",
     hasClean: true,
-    cardScale: 0.96,
-    cardWidth: 310,
+    naturalWidth: 296,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["互动条", "计数翻滚", "微交互"]
   },
   {
@@ -368,8 +374,9 @@ export const affectComponents = [
     classicPath: "components/date-picker.tsx",
     cleanPath: "components/date-picker-clean.tsx",
     hasClean: true,
-    cardScale: 0.92,
-    cardWidth: 280,
+    naturalWidth: 256,
+    stagePad: "compact",
+    waterfallWeight: 0.38,
     tags: ["表单控件", "日期选择", "键盘可用"]
   },
   {
@@ -381,8 +388,8 @@ export const affectComponents = [
     classicPath: "components/color-picker.tsx",
     cleanPath: "components/color-picker-clean.tsx",
     hasClean: true,
-    cardScale: 1,
-    cardWidth: 240,
+    naturalWidth: 256,
+    waterfallWeight: 0.94,
     tags: ["表单控件", "取色器", "配色"]
   },
   {
@@ -394,8 +401,9 @@ export const affectComponents = [
     classicPath: "components/tag-input.tsx",
     cleanPath: "components/tag-input-clean.tsx",
     hasClean: true,
-    cardScale: 0.86,
-    cardWidth: 340,
+    naturalWidth: 330,
+    stagePad: "compact",
+    waterfallWeight: 0.44,
     tags: ["表单控件", "标签输入", "芯片"]
   },
   {
@@ -407,8 +415,9 @@ export const affectComponents = [
     classicPath: "components/switch.tsx",
     cleanPath: "components/switch-clean.tsx",
     hasClean: true,
-    cardScale: 0.96,
-    cardWidth: 300,
+    naturalWidth: 260,
+    stagePad: "compact",
+    waterfallWeight: 0.36,
     tags: ["基础控件", "开关", "无障碍"]
   },
   {
@@ -420,9 +429,9 @@ export const affectComponents = [
     classicPath: "components/code-block.tsx",
     cleanPath: "components/code-block-clean.tsx",
     hasClean: true,
-    bentoSpan: "wide",
-    cardScale: 0.9,
-    cardWidth: 460,
+    naturalWidth: 440,
+    flush: true,
+    waterfallWeight: 0.46,
     tags: ["代码展示", "语法高亮", "一键复制"]
   }
 ];
@@ -662,7 +671,7 @@ export function AffectComponentPreview({ item, variant = "classic", compact = fa
     case "affect-progress-tracker": {
       const Comp = pick("ProgressTracker", ProgressTracker);
       return (
-        <div style={{ width: "100%", maxWidth: 410 }}>
+        <div style={{ width: "100%", maxWidth: 410, display: "flex", justifyContent: "center" }}>
           <Comp
             title="组件上线检查"
             autoPlay={!compact}
@@ -806,7 +815,7 @@ export function AffectComponentPreview({ item, variant = "classic", compact = fa
 
     case "affect-grid-background":
       return (
-        <div style={{ width: "100%", maxWidth: compact ? 310 : 560 }}>
+        <div style={{ width: "100%", maxWidth: compact ? "none" : 560 }}>
           <GridBackground
             direction="diagonal"
             size={compact ? 28 : 36}
@@ -814,7 +823,7 @@ export function AffectComponentPreview({ item, variant = "classic", compact = fa
             reveal={false}
             className="cl-gridbg-frame"
           >
-            <div className="cl-gridbg-inner" style={{ height: compact ? 168 : 260 }}>
+            <div className="cl-gridbg-inner" style={{ height: compact ? 184 : 260 }}>
               <strong className="cl-gridbg-label">Animated Grid Surface</strong>
             </div>
           </GridBackground>
@@ -934,13 +943,23 @@ export function AffectComponentPreview({ item, variant = "classic", compact = fa
 
     case "affect-color-picker": {
       const Comp = pick("ColorPicker", ColorPicker);
-      return <Comp defaultValue="#2563eb" />;
+      const PanelComp = pick("ColorPickerPanel", ColorPickerPanel);
+      const presets = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#18181b"];
+      if (compact) {
+        return <PanelComp defaultValue="#2563eb" alpha presets={presets} />;
+      }
+      return (
+        <div className="cl-demo-stack">
+          <Comp defaultValue="#2563eb" alpha presets={presets} />
+          <PanelComp defaultValue="#2563eb" alpha presets={presets} />
+        </div>
+      );
     }
 
     case "affect-tag-input": {
       const Comp = pick("TagInput", TagInput);
       return (
-        <div style={{ width: "100%", maxWidth: 340 }}>
+        <div style={{ width: "100%", maxWidth: 340, display: "flex", justifyContent: "center" }}>
           <Comp defaultValue={["React 19", "Single-File", "MIT"]} placeholder="回车添加标签…" />
         </div>
       );

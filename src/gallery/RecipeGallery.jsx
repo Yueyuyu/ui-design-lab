@@ -1,6 +1,6 @@
 import { ChooseEffect } from "./DesignDraft.jsx";
 import { useDirectory } from "./useDirectory.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowClockwise,
   ArrowLeft,
@@ -156,9 +156,92 @@ function CircleCopyButton({ onCopyAction, label }) {
   );
 }
 
+function getColumnCount(width) {
+  if (width >= 1060) return 3;
+  if (width >= 660) return 2;
+  return 1;
+}
+
+function useWaterfallColumnCount() {
+  const [cols, setCols] = useState(() =>
+    typeof window === "undefined" ? 3 : getColumnCount(window.innerWidth)
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      const next = getColumnCount(window.innerWidth);
+      setCols((prev) => (prev === next ? prev : next));
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  return cols;
+}
+
+function WaterfallViewport({ naturalWidth = 0, flush = false, children }) {
+  const hostRef = useRef(null);
+  const innerRef = useRef(null);
+  const [box, setBox] = useState({ scale: 1, height: null });
+
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    const inner = innerRef.current;
+    if (!host || !inner || !naturalWidth) return undefined;
+
+    const measure = () => {
+      const avail = host.clientWidth;
+      const rawH = inner.offsetHeight;
+      if (!avail || !rawH) return;
+      const nextScale = flush ? avail / naturalWidth : Math.min(1, avail / naturalWidth);
+      const nextHeight = Math.max(48, Math.ceil(rawH * nextScale));
+      setBox((prev) =>
+        Math.abs(prev.scale - nextScale) < 0.003 && prev.height === nextHeight
+          ? prev
+          : { scale: nextScale, height: nextHeight }
+      );
+    };
+
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [naturalWidth, flush]);
+
+  if (!naturalWidth) {
+    return (
+      <div className="cl-wf-natural" inert>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={hostRef}
+      className="cl-wf-fit"
+      style={box.height ? { height: `${box.height}px` } : undefined}
+      inert
+    >
+      <div
+        ref={innerRef}
+        className="cl-wf-fit__inner"
+        style={{
+          width: `${naturalWidth}px`,
+          "--wf-scale": box.scale
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
   const openDetail = () => navigateHash(`#/recipes/${item.id}`);
-  const span = item.bentoSpan ?? "standard";
 
   const handleQuickCopy = async () => {
     const code = await loadAffectSource(item, styleVariant);
@@ -171,11 +254,12 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
       className="cl-card"
       data-component-id={item.id}
       data-kind="component"
-      data-span={span}
     >
       <div
         className="cl-card__stage"
         data-theme={canvasTheme}
+        data-flush={item.flush ? "true" : undefined}
+        data-pad={item.stagePad}
         role="button"
         tabIndex={0}
         aria-label={`进入 ${item.title}（${item.zhTitle}）详情与源码`}
@@ -187,28 +271,22 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
           }
         }}
       >
-        {item.hasClean && <span className="cl-stage-pill">2 styles</span>}
-        <div
-          className="cl-stage-scaler"
-          inert
-          style={{
-            width: item.cardWidth,
-            "--cl-scale": item.cardScale
-          }}
-        >
+        <WaterfallViewport naturalWidth={item.naturalWidth} flush={Boolean(item.flush)}>
           <LoadBoundary>
             <AffectComponentPreview item={item} variant={styleVariant} compact />
           </LoadBoundary>
-        </div>
+        </WaterfallViewport>
       </div>
 
       <footer className="cl-card__foot">
         <button type="button" className="cl-card__meta" onClick={openDetail}>
           <h2>{item.title}</h2>
-          <p>{item.zhTitle} · {item.summary}</p>
+          <span>{item.zhTitle}</span>
         </button>
-        <ChooseEffect item={item} variant={styleVariant} compact />
-        <CircleCopyButton label={`复制 ${item.title} 单文件源码`} onCopyAction={handleQuickCopy} />
+        <div className="cl-card__actions">
+          <ChooseEffect item={item} variant={styleVariant} compact />
+          <CircleCopyButton label={`复制 ${item.title} 单文件源码`} onCopyAction={handleQuickCopy} />
+        </div>
       </footer>
     </article>
   );
@@ -222,20 +300,7 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
   const isVideo = media?.kind === "video";
   const hasComponent = Boolean(compMeta);
   const hasStatic = !hasMedia && !hasComponent && Boolean(recipe.previewUrl);
-
-  const badgeText = hasMedia
-    ? isVideo
-      ? "动图循环"
-      : "本机画面"
-    : hasComponent
-      ? "单文件还原"
-      : recipe.resources?.some((r) => r.kind === "live-demo")
-        ? "官方体验"
-        : recipe.resources?.some((r) => r.kind === "skill")
-          ? "免费 Skill"
-          : hasStatic
-            ? "已定稿"
-            : "灵感参考";
+  const isFlush = hasMedia || Boolean(compMeta?.flush);
 
   const handleQuickCopy = async () => {
     if (compMeta) {
@@ -252,19 +317,17 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
     ? `复制 ${recipe.title} 单文件源码`
     : `复制 ${recipe.title} 的 AI 指令`;
 
-  const span = hasMedia ? "native" : compMeta?.bentoSpan ?? "standard";
-
   return (
     <article
       className="cl-card"
       data-recipe-id={recipe.id}
       data-kind={hasComponent ? "recipe-component" : "reference"}
-      data-span={span}
       data-has-media={hasMedia ? "true" : undefined}
     >
       <div
         className="cl-card__stage cl-card__stage--ref"
         data-theme={hasComponent && !hasMedia ? canvasTheme : undefined}
+        data-flush={isFlush ? "true" : undefined}
         role="button"
         tabIndex={0}
         aria-label={`进入 ${recipe.title} 交互预览与源码拆解`}
@@ -276,8 +339,6 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
           }
         }}
       >
-        <span className="cl-stage-pill">{badgeText}</span>
-
         {hasMedia ? (
           isVideo ? (
             <LoopVideo src={media.url} playing title={recipe.title} className="cl-ref-media" />
@@ -285,20 +346,15 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
             <img src={media.url} alt={`${recipe.title} 动图预览`} className="cl-ref-media" loading="lazy" />
           )
         ) : hasComponent ? (
-          <div
-            className="cl-stage-scaler"
-            inert
-            style={{
-              width: compMeta.cardWidth,
-              "--cl-scale": compMeta.cardScale
-            }}
-          >
+          <WaterfallViewport naturalWidth={compMeta.naturalWidth} flush={Boolean(compMeta.flush)}>
             <LoadBoundary>
               <RecipeComponentPreview recipeId={recipe.id} compact />
             </LoadBoundary>
-          </div>
+          </WaterfallViewport>
         ) : hasStatic ? (
-          <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} className="cl-ref-static" loading="lazy" />
+          <div className="cl-ref-static-wrap">
+            <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} className="cl-ref-static" loading="lazy" />
+          </div>
         ) : (
           <div className="cl-ref-poster">
             {recipe.palette?.length > 0 && (
@@ -322,10 +378,11 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
       <footer className="cl-card__foot">
         <button type="button" className="cl-card__meta" onClick={openDetail}>
           <h2>{recipe.title}</h2>
-          <p>{recipe.summary}</p>
         </button>
-        <ChooseEffect item={recipe} compact />
-        <CircleCopyButton label={copyLabel} onCopyAction={handleQuickCopy} />
+        <div className="cl-card__actions">
+          <ChooseEffect item={recipe} compact />
+          <CircleCopyButton label={copyLabel} onCopyAction={handleQuickCopy} />
+        </div>
       </footer>
     </article>
   );
@@ -988,6 +1045,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
   const setStyleVariant = styleVariant => change({styleVariant});
   const setCanvasTheme = canvasTheme => change({canvasTheme});
   const { mediaMap, uploadMedia } = useLocalRecipeMedia();
+  const colCount = useWaterfallColumnCount();
 
   const detailAffect = useMemo(() => (recipeId ? getAffectComponentById(recipeId) : null), [recipeId]);
   const detailRecipe = useMemo(() => (recipeId ? recipes.find((item) => item.id === recipeId) ?? null : null), [recipeId]);
@@ -1011,31 +1069,101 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
     return filterRecipes(recipes, { query, category: "all" });
   }, [section, query]);
 
-  // 在“全部”视图下以错落 Bento 节奏编排高辨识度大组件与小巧原语
+  // 按高低自然错落的节奏编排瀑布流，避免同高卡片扎堆成水平排
   const orderedFeed = useMemo(() => {
-    const heroRecipeOrder = [
-      "apple-bento-widgets",
-      "spiral-subscription-calendar",
-      "travel-language-switcher",
-      "spring-micro-interactions"
-    ];
+    const toRecipeEntry = (recipe) => {
+      const meta = getRecipeComponentMeta(recipe.id);
+      return {
+        type: "recipe",
+        key: recipe.id,
+        recipe,
+        weight: meta?.waterfallWeight ?? 0.52
+      };
+    };
+    const toAffectEntry = (item) => ({
+      type: "affect",
+      key: item.id,
+      item,
+      weight: item.waterfallWeight ?? 0.6
+    });
+
     if (section === "all" && !normalized) {
-      const refById = new Map(visibleReferences.map((r) => [r.id, r]));
-      const leadRefs = heroRecipeOrder
-        .map((id) => refById.get(id))
-        .filter(Boolean)
-        .map((recipe) => ({ type: "recipe", key: recipe.id, recipe }));
-      const restRefs = visibleReferences
-        .filter((r) => !heroRecipeOrder.includes(r.id))
-        .map((recipe) => ({ type: "recipe", key: recipe.id, recipe }));
-      const affectEntries = visibleAffect.map((item) => ({ type: "affect", key: item.id, item }));
-      return [...leadRefs, ...affectEntries, ...restRefs];
+      const byKey = new Map([
+        ...visibleReferences.map((r) => [r.id, toRecipeEntry(r)]),
+        ...visibleAffect.map((i) => [i.id, toAffectEntry(i)])
+      ]);
+      const curatedIds = [
+        "apple-bento-widgets",
+        "spiral-subscription-calendar",
+        "affect-thinking-loader",
+        "travel-language-switcher",
+        "spring-micro-interactions",
+        "affect-segmented-control",
+        "affect-color-picker",
+        "affect-tool-call-card",
+        "affect-model-orbit",
+        "affect-number-ticker",
+        "affect-decision-inbox",
+        "affect-cover-flow",
+        "affect-otp-input",
+        "affect-smart-recommendation",
+        "affect-enrichment-orbit",
+        "affect-button",
+        "affect-layer-stack",
+        "affect-change-summary",
+        "affect-reaction-bar",
+        "affect-progress-tracker",
+        "affect-model-wheel",
+        "affect-switch",
+        "affect-integration-beam",
+        "affect-notification-stack",
+        "affect-rating",
+        "affect-ghosted-chat",
+        "affect-code-block",
+        "affect-shimmer-loader",
+        "affect-grid-background",
+        "affect-tag-input",
+        "affect-text-reveal",
+        "affect-date-picker",
+        "rounded-brush-wordmark"
+      ];
+      const placed = [];
+      const seen = new Set();
+      for (const id of curatedIds) {
+        const found = byKey.get(id);
+        if (found) {
+          placed.push(found);
+          seen.add(id);
+        }
+      }
+      for (const [id, entry] of byKey.entries()) {
+        if (!seen.has(id)) placed.push(entry);
+      }
+      return placed;
     }
+
     return [
-      ...visibleAffect.map((item) => ({ type: "affect", key: item.id, item })),
-      ...visibleReferences.map((recipe) => ({ type: "recipe", key: recipe.id, recipe }))
+      ...visibleAffect.map(toAffectEntry),
+      ...visibleReferences.map(toRecipeEntry)
     ];
   }, [section, normalized, visibleAffect, visibleReferences]);
+
+  const waterfallColumns = useMemo(() => {
+    const count = Math.max(1, colCount);
+    const cols = Array.from({ length: count }, () => []);
+    const heights = Array.from({ length: count }, () => 0);
+    for (const entry of orderedFeed) {
+      let target = 0;
+      for (let i = 1; i < count; i += 1) {
+        if (heights[i] < heights[target] - 0.02) {
+          target = i;
+        }
+      }
+      cols[target].push(entry);
+      heights[target] += entry.weight + 0.1;
+    }
+    return cols;
+  }, [orderedFeed, colCount]);
 
   if (detailAffect) {
     return (
@@ -1062,8 +1190,6 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
 
   const totalCount = affectComponents.length + recipes.length;
   const visibleTotal = visibleAffect.length + visibleReferences.length;
-  const hasUploadedMediaInRefs = visibleReferences.some((r) => Boolean(mediaMap[r.id] ?? r.mediaUrl));
-  const useNativeStream = section === "references" && hasUploadedMediaInRefs;
 
   const tabs = [
     { id: "all", label: "全部", count: totalCount },
@@ -1079,7 +1205,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       <PublicPageHeading
         id="recipes-title"
         title="交互与视觉方案库"
-        description="非对称 Bento 动态舞台：汇集 32 个可直接复制的零依赖单文件组件（affectUI + 原帖精做）与原生比例灵感录屏，点开即得 1:1 交互沙盒与完整源码。"
+        description="收录 32 个零依赖单文件 React 组件与原生比例交互灵感，按真实高度无框错落排布；点任意画布进入 1:1 实时交互沙盒与完整源码。"
       />
 
       <div className="cl-toolbar">
@@ -1145,26 +1271,30 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
       </div>
 
       {visibleTotal > 0 ? (
-        <div className="cl-grid" data-native-stream={useNativeStream ? "true" : undefined}>
-          {orderedFeed.map((entry) =>
-            entry.type === "affect" ? (
-              <AffectCard
-                key={entry.key}
-                item={entry.item}
-                styleVariant={styleVariant}
-                canvasTheme={canvasTheme}
-                onNotify={onNotify}
-              />
-            ) : (
-              <ReferenceCard
-                key={entry.key}
-                recipe={entry.recipe}
-                localMedia={mediaMap[entry.recipe.id] ?? null}
-                canvasTheme={canvasTheme}
-                onNotify={onNotify}
-              />
-            )
-          )}
+        <div className="cl-grid cl-waterfall" data-cols={waterfallColumns.length}>
+          {waterfallColumns.map((colEntries, colIdx) => (
+            <div key={colIdx} className="cl-waterfall__col">
+              {colEntries.map((entry) =>
+                entry.type === "affect" ? (
+                  <AffectCard
+                    key={entry.key}
+                    item={entry.item}
+                    styleVariant={styleVariant}
+                    canvasTheme={canvasTheme}
+                    onNotify={onNotify}
+                  />
+                ) : (
+                  <ReferenceCard
+                    key={entry.key}
+                    recipe={entry.recipe}
+                    localMedia={mediaMap[entry.recipe.id] ?? null}
+                    canvasTheme={canvasTheme}
+                    onNotify={onNotify}
+                  />
+                )
+              )}
+            </div>
+          ))}
         </div>
       ) : (
         <div className="catalog-empty">

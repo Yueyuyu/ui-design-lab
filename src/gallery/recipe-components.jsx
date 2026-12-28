@@ -17,36 +17,36 @@ export const RECIPE_COMPONENT_MAP = {
     componentName: "TravelLanguageMenu",
     sourcePath: "libraries/recipes/travel-language-menu.tsx",
     fileName: "travel-language-menu.tsx",
-    bentoSpan: "tall",
-    cardScale: 0.88,
-    cardWidth: 330
+    naturalWidth: 332,
+    flush: false,
+    waterfallWeight: 1.08
   },
   "spring-micro-interactions": {
     recipeId: "spring-micro-interactions",
     componentName: "SpringMicroShowcase",
     sourcePath: "libraries/recipes/spring-micro-showcase.tsx",
     fileName: "spring-micro-showcase.tsx",
-    bentoSpan: "feature",
-    cardScale: 0.92,
-    cardWidth: 640
+    naturalWidth: 640,
+    flush: true,
+    waterfallWeight: 0.82
   },
   "apple-bento-widgets": {
     recipeId: "apple-bento-widgets",
     componentName: "AppleBentoWidgets",
     sourcePath: "libraries/recipes/apple-bento-widgets.tsx",
     fileName: "apple-bento-widgets.tsx",
-    bentoSpan: "feature",
-    cardScale: 0.94,
-    cardWidth: 640
+    naturalWidth: 640,
+    flush: true,
+    waterfallWeight: 0.84
   },
   "spiral-subscription-calendar": {
     recipeId: "spiral-subscription-calendar",
     componentName: "SpiralSubscriptionCalendar",
     sourcePath: "libraries/recipes/spiral-subscription-calendar.tsx",
     fileName: "spiral-subscription-calendar.tsx",
-    bentoSpan: "tall",
-    cardScale: 0.88,
-    cardWidth: 356
+    naturalWidth: 348,
+    flush: true,
+    waterfallWeight: 1.38
   }
 };
 
@@ -86,7 +86,7 @@ export function RecipeComponentPreview({ recipeId, compact = false }) {
       return (
         <TravelLanguageMenu
           defaultLanguage="ja"
-          showQuickChips
+          showQuickChips={!compact}
           autoCycle={compact}
           cycleInterval={2700}
         />
