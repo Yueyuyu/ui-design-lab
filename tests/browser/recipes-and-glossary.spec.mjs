@@ -78,14 +78,21 @@ test("方案库以三列无顶栏画廊展示 28 个单文件开源组件与 5 �
   const copiedTsx = await page.evaluate(() => navigator.clipboard.readText());
   expect(copiedTsx).toContain("ToolCallCard");
 
-  const refCopyBtn = page
+  const refCompCopyBtn = page
     .locator('[data-recipe-id="travel-language-switcher"]')
+    .getByRole("button", { name: /复制 .* 单文件源码/ });
+  await refCompCopyBtn.click();
+  await expect(refCompCopyBtn).toHaveClass(/is-copied/);
+  const copiedRecipeTsx = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedRecipeTsx).toContain("export function TravelLanguageMenu");
+
+  const refPromptBtn = page
+    .locator('[data-recipe-id="rounded-brush-wordmark"]')
     .getByRole("button", { name: /复制 .* 的 AI 指令/ });
-  await refCopyBtn.click();
-  await expect(refCopyBtn).toHaveClass(/is-copied/);
+  await refPromptBtn.click();
+  await expect(refPromptBtn).toHaveClass(/is-copied/);
   const copiedPrompt = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copiedPrompt).toContain("travel-language-switcher");
-  expect(copiedPrompt).toContain("https://x.com/ozkanhancioglu/status/2135008599252582621");
+  expect(copiedPrompt).toContain("rounded-brush-wordmark");
 });
 
 test("点开开源组件卡片进入 1:1 详情页，可切换预览/源码、Classic/Clean、明暗画布并复制源码与 AI 指令", async ({ page }) => {
@@ -130,7 +137,15 @@ test("点开开源组件卡片进入 1:1 详情页，可切换预览/源码、Cl
 });
 
 test("方案库、组件详情与表达词典在桌面、平板和手机视口下均无横向溢出", async ({ page }) => {
-  for (const route of ["recipes", "recipes/affect-tool-call-card", "recipes/travel-language-switcher", "glossary"]) {
+  for (const route of [
+    "recipes",
+    "recipes/affect-tool-call-card",
+    "recipes/travel-language-switcher",
+    "recipes/spring-micro-interactions",
+    "recipes/apple-bento-widgets",
+    "recipes/spiral-subscription-calendar",
+    "glossary"
+  ]) {
     await page.goto(`/#/${route}`);
     await expect(page.locator(".public-page")).toBeVisible();
     for (const width of [1440, 1280, 900, 390]) {
@@ -143,11 +158,27 @@ test("方案库、组件详情与表达词典在桌面、平板和手机视口�
   }
 });
 
-test("灵感参考详情页展示官方资源与四要素拆解，支持本机动图导入、灯箱放大及与表达词典双向跳转", async ({ page }) => {
+test("灵感参考详情页提供 1:1 单文件还原组件交互与源码复制，同时保留官方资源、本机动图对照与词典双向跳转", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/#/recipes/travel-language-switcher");
 
   await expect(page.getByRole("heading", { name: /语言切换浮层菜单/ })).toBeVisible();
+  await expect(page.locator(".cl-detail-source-line code")).toHaveText("libraries/recipes/travel-language-menu.tsx");
+
+  // 1:1 实时组件切换语言与源码页复制
+  const liveCanvas = page.locator(".cl-detail-canvas");
+  await expect(liveCanvas).toBeVisible();
+  await liveCanvas.getByRole("button", { name: "Türkçe", exact: true }).click();
+  await expect(liveCanvas).toContainText("Fiyatlar");
+
+  await page.getByRole("tab", { name: "源码", exact: true }).click();
+  await expect(page.locator(".cl-detail-code")).toContainText("TravelLanguageMenu");
+
+  const copyCodeBtn = page.getByRole("button", { name: "复制源码" });
+  await copyCodeBtn.click();
+  await expect(copyCodeBtn).toHaveClass(/is-copied/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("export function TravelLanguageMenu");
+
   await expect(page.locator(".recipe-resources")).toContainText("免费源码");
   await expect(page.locator('.recipe-resources a[href="https://uilibrary.dev/lab/countries"]').first()).toBeVisible();
   await expect(page.locator(".recipe-anatomy")).toContainText("载体形态");

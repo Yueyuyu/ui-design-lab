@@ -15,15 +15,15 @@
 | 动效原语 | 4 | `NumberTicker`、`TextReveal`、`ShimmerLoader`、`GridBackground` | 同上 |
 | 交互控件 | 10（含双风格） | `SegmentedControl`、`Button`、`OtpInput`、`Rating`、`ReactionBar`、`DatePicker`、`ColorPicker`、`TagInput`、`Switch`、`CodeBlock` | 同上 |
 
-## 已收录灵感参考方案目录
+## 已收录灵感参考与单文件还原方案目录
 
-| 方案 ID | 名称 | 资源状态 | 来源出处 | 入口 |
+| 方案 ID | 名称 | 单文件还原组件 | 官方资源与来源出处 | 入口 |
 | --- | --- | --- | --- | --- |
-| `travel-language-switcher` | “像旅行一样”的语言切换浮层菜单 | [官方在线体验 & 免费源码](https://uilibrary.dev/lab/countries) | ozkan (`@ozkanhancioglu`) · [X 原帖](https://x.com/ozkanhancioglu/status/2135008599252582621) | [recipe.json](travel-language-switcher/recipe.json) |
-| `spring-micro-interactions` | 物理弹簧微交互多卡片墙 | [免费 AI 动效 Skill](https://uxdamini-skills.pages.dev/) | Damini Maurya (`@UxDamini_`) · [X 原帖](https://x.com/UxDamini_/status/2135281498672832800) | [recipe.json](spring-micro-interactions/recipe.json) |
-| `apple-bento-widgets` | 北欧 / Apple 极简移动端小组件墙 | 视频参考（作者商业产品） | Harshit (`@oiharshit`) · [X 原帖](https://x.com/oiharshit/status/2135232713632395650) | [recipe.json](apple-bento-widgets/recipe.json) |
-| `spiral-subscription-calendar` | 螺旋线圈台历订阅账单交互 | 视频参考（作者独立 App） | Maksym Kunytsia (`@marten_maxxx`) · [X 原帖](https://x.com/marten_maxxx/status/2135395547121176906) | [recipe.json](spiral-subscription-calendar/recipe.json) |
-| `rounded-brush-wordmark` | 圆润连笔手写字标（v1 品牌定稿） | 已定稿 | AppRoute 本项目原创生成 | [风格卡](rounded-brush-wordmark/STYLE.md) · [可复制描述](rounded-brush-wordmark/PROMPTS.md) · [manifest.json](rounded-brush-wordmark/manifest.json) |
+| `travel-language-switcher` | “像旅行一样”的语言切换浮层菜单 | [`travel-language-menu.tsx`](../libraries/recipes/travel-language-menu.tsx) | [官方在线体验 & 免费源码](https://uilibrary.dev/lab/countries) · ozkan (`@ozkanhancioglu`) · [X 原帖](https://x.com/ozkanhancioglu/status/2135008599252582621) | [recipe.json](travel-language-switcher/recipe.json) |
+| `spring-micro-interactions` | 物理弹簧微交互多卡片墙 | [`spring-micro-showcase.tsx`](../libraries/recipes/spring-micro-showcase.tsx) | [免费 AI 动效 Skill](https://uxdamini-skills.pages.dev/) · Damini Maurya (`@UxDamini_`) · [X 原帖](https://x.com/UxDamini_/status/2135281498672832800) | [recipe.json](spring-micro-interactions/recipe.json) |
+| `apple-bento-widgets` | 北欧 / Apple 极简移动端小组件墙 | [`apple-bento-widgets.tsx`](../libraries/recipes/apple-bento-widgets.tsx) | Harshit (`@oiharshit`) · [X 原帖](https://x.com/oiharshit/status/2135232713632395650) | [recipe.json](apple-bento-widgets/recipe.json) |
+| `spiral-subscription-calendar` | 螺旋线圈台历订阅账单交互 | [`spiral-subscription-calendar.tsx`](../libraries/recipes/spiral-subscription-calendar.tsx) | Maksym Kunytsia (`@marten_maxxx`) · [X 原帖](https://x.com/marten_maxxx/status/2135395547121176906) | [recipe.json](spiral-subscription-calendar/recipe.json) |
+| `rounded-brush-wordmark` | 圆润连笔手写字标（v1 品牌定稿） | 静态品牌定稿资产 | AppRoute 本项目原创生成 | [风格卡](rounded-brush-wordmark/STYLE.md) · [可复制描述](rounded-brush-wordmark/PROMPTS.md) · [manifest.json](rounded-brush-wordmark/manifest.json) |
 
 ## 轻量化收录规范（v2）
 

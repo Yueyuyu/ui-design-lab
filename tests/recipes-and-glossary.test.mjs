@@ -138,3 +138,22 @@ test("收录的 28 个 affectUI MIT 单文件组件及 17 个 Clean 变体与许
     assert.match(content, /export\s+(function|const|class)/, `组件缺少有效导出：libraries/affectui/${rel}`);
   }
 });
+
+test("4 条 X 灵感方案均具备零外部依赖的单文件还原组件（libraries/recipes/*.tsx）", async () => {
+  const expectedFiles = [
+    ["libraries/recipes/travel-language-menu.tsx", "TravelLanguageMenu"],
+    ["libraries/recipes/spring-micro-showcase.tsx", "SpringMicroShowcase"],
+    ["libraries/recipes/apple-bento-widgets.tsx", "AppleBentoWidgets"],
+    ["libraries/recipes/spiral-subscription-calendar.tsx", "SpiralSubscriptionCalendar"]
+  ];
+
+  for (const [relPath, exportName] of expectedFiles) {
+    const abs = resolve(root, relPath);
+    assert.ok(await exists(abs), `缺少单文件还原组件：${relPath}`);
+    const content = await readFile(abs, "utf8");
+    assert.ok(content.includes(`export function ${exportName}`), `${relPath} 缺少导出 ${exportName}`);
+    assert.match(content, /<style\s+href=/, `${relPath} 应内联自包含 <style href=...> 样式`);
+    const imports = [...content.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
+    assert.deepEqual(imports, ["react"], `${relPath} 应保持零第三方依赖（仅允许 import from "react"）`);
+  }
+});

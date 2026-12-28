@@ -36,6 +36,12 @@ import {
   getAffectComponentById,
   loadAffectSource
 } from "./affectui-catalog.jsx";
+import {
+  RecipeComponentPreview,
+  buildRecipeComponentReusePrompt,
+  getRecipeComponentMeta,
+  loadRecipeComponentSource
+} from "./recipe-components.jsx";
 import { copyText } from "./copyText.js";
 import { PublicCopyButton } from "./PublicCopyButton.jsx";
 import { PublicPageHeading } from "./PublicPageHeading.jsx";
@@ -198,37 +204,56 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
   );
 }
 
-function ReferenceCard({ recipe, localMedia, onNotify }) {
+function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
   const openDetail = () => navigateHash(`#/recipes/${recipe.id}`);
+  const compMeta = getRecipeComponentMeta(recipe.id);
   const media = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
   const hasMedia = Boolean(media);
   const isVideo = media?.kind === "video";
-  const hasStatic = !hasMedia && Boolean(recipe.previewUrl);
+  const hasComponent = Boolean(compMeta);
+  const hasStatic = !hasMedia && !hasComponent && Boolean(recipe.previewUrl);
 
   const badgeText = hasMedia
     ? isVideo
       ? "动图循环"
       : "本机画面"
-    : recipe.resources?.some((r) => r.kind === "live-demo")
-      ? "官方体验"
-      : recipe.resources?.some((r) => r.kind === "skill")
-        ? "免费 Skill"
-        : hasStatic
-          ? "已定稿"
-          : "灵感参考";
+    : hasComponent
+      ? "单文件还原"
+      : recipe.resources?.some((r) => r.kind === "live-demo")
+        ? "官方体验"
+        : recipe.resources?.some((r) => r.kind === "skill")
+          ? "免费 Skill"
+          : hasStatic
+            ? "已定稿"
+            : "灵感参考";
 
   const handleQuickCopy = async () => {
+    if (compMeta) {
+      const code = await loadRecipeComponentSource(recipe.id);
+      await copyText(code);
+      onNotify?.(`已复制「${recipe.title}」单文件源码`);
+      return;
+    }
     await copyText(buildRecipeAgentPrompt(recipe));
     onNotify?.(`已复制「${recipe.title}」的 AI 描述`);
   };
 
+  const copyLabel = compMeta
+    ? `复制 ${recipe.title} 单文件源码`
+    : `复制 ${recipe.title} 的 AI 指令`;
+
   return (
-    <article className="cl-card" data-recipe-id={recipe.id} data-kind="reference">
+    <article
+      className="cl-card"
+      data-recipe-id={recipe.id}
+      data-kind={hasComponent ? "recipe-component" : "reference"}
+    >
       <div
         className="cl-card__stage cl-card__stage--ref"
+        data-theme={hasComponent && !hasMedia ? canvasTheme : undefined}
         role="button"
         tabIndex={0}
-        aria-label={`进入 ${recipe.title} 拆解详情`}
+        aria-label={`进入 ${recipe.title} 交互预览与源码拆解`}
         onClick={openDetail}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -245,6 +270,18 @@ function ReferenceCard({ recipe, localMedia, onNotify }) {
           ) : (
             <img src={media.url} alt={`${recipe.title} 动图预览`} className="cl-ref-media" loading="lazy" />
           )
+        ) : hasComponent ? (
+          <div
+            className="cl-stage-scaler"
+            style={{
+              width: compMeta.cardWidth,
+              transform: `scale(${compMeta.cardScale})`
+            }}
+          >
+            <LoadBoundary>
+              <RecipeComponentPreview recipeId={recipe.id} compact />
+            </LoadBoundary>
+          </div>
         ) : hasStatic ? (
           <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} className="cl-ref-static" loading="lazy" />
         ) : (
@@ -272,7 +309,7 @@ function ReferenceCard({ recipe, localMedia, onNotify }) {
           <h2>{recipe.title}</h2>
           <p>{recipe.summary}</p>
         </button>
-        <CircleCopyButton label={`复制 ${recipe.title} 的 AI 指令`} onCopyAction={handleQuickCopy} />
+        <CircleCopyButton label={copyLabel} onCopyAction={handleQuickCopy} />
       </footer>
     </article>
   );
@@ -489,7 +526,16 @@ function AffectComponentDetail({ item, initialStyle, initialTheme, onNotify }) {
   );
 }
 
-function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
+function ReferenceDetail({ recipe, initialTheme = "light", localMedia, onUploadMedia, onNotify }) {
+  const compMeta = getRecipeComponentMeta(recipe.id);
+  const [tab, setTab] = useState("preview");
+  const [canvasTheme, setCanvasTheme] = useState(initialTheme);
+  const [replayKey, setReplayKey] = useState(0);
+  const [sourceCode, setSourceCode] = useState("");
+  const [loadingCode, setLoadingCode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
   const [playing, setPlaying] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -500,10 +546,36 @@ function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
   const isVideo = media?.kind === "video";
   const hasStatic = !hasMedia && Boolean(recipe.previewUrl);
   const agentPrompt = useMemo(() => buildRecipeAgentPrompt(recipe), [recipe]);
+  const reusePrompt = useMemo(
+    () => buildRecipeComponentReusePrompt(recipe, compMeta),
+    [recipe, compMeta]
+  );
   const linkedTerms = useMemo(
     () => (recipe.relatedTerms ?? []).map((termId) => getTermById(termId)).filter(Boolean),
     [recipe]
   );
+
+  useEffect(() => {
+    setTab("preview");
+    setReplayKey(0);
+    setCopiedCode(false);
+    setCopiedPrompt(false);
+  }, [recipe.id]);
+
+  useEffect(() => {
+    if (!compMeta) return undefined;
+    let active = true;
+    setLoadingCode(true);
+    loadRecipeComponentSource(recipe.id).then((text) => {
+      if (active) {
+        setSourceCode(text);
+        setLoadingCode(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [recipe.id, compMeta]);
 
   useEffect(() => {
     if (!lightboxOpen) return undefined;
@@ -513,6 +585,30 @@ function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [lightboxOpen]);
+
+  const handleCopyPrompt = async () => {
+    try {
+      await copyText(reusePrompt);
+      setCopiedPrompt(true);
+      onNotify?.(`已复制「${recipe.title}」的 AI 复用指令`);
+      window.setTimeout(() => setCopiedPrompt(false), 1600);
+    } catch {
+      onNotify?.("复制失败，请检查剪贴板权限");
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!compMeta) return;
+    try {
+      const text = sourceCode || (await loadRecipeComponentSource(recipe.id));
+      await copyText(text);
+      setCopiedCode(true);
+      onNotify?.(`已复制 ${compMeta.sourcePath} 完整源码`);
+      window.setTimeout(() => setCopiedCode(false), 1600);
+    } catch {
+      onNotify?.("复制失败，请检查剪贴板权限");
+    }
+  };
 
   const handleFile = async (file) => {
     if (!file || !import.meta.env.DEV) return;
@@ -544,8 +640,14 @@ function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
           <p>{recipe.summary}</p>
         </div>
         <div className="cl-detail-source-line">
+          {compMeta && (
+            <>
+              <span>单文件零依赖还原组件 · MIT License</span>
+              <code>{compMeta.sourcePath}</code>
+            </>
+          )}
           <span>
-            来源：{recipe.source.author}
+            灵感来源：{recipe.source.author}
             {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
           </span>
           {recipe.source.url && (
@@ -555,6 +657,113 @@ function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
           )}
         </div>
       </header>
+
+      {compMeta && (
+        <section className="cl-recipe-live-section" aria-label="单文件组件实时预览与源码">
+          <div className="cl-detail-bar">
+            <div className="cl-segmented" role="tablist" aria-label="切换预览与源码">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "preview"}
+                onClick={() => setTab("preview")}
+              >
+                <Eye size={15} aria-hidden="true" />
+                <span>预览</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "code"}
+                onClick={() => setTab("code")}
+              >
+                <Code size={15} aria-hidden="true" />
+                <span>源码</span>
+              </button>
+            </div>
+
+            <div className="cl-detail-tools">
+              {tab === "preview" && (
+                <>
+                  <div className="cl-mini-seg" role="group" aria-label="切换画布明暗主题">
+                    <button
+                      type="button"
+                      aria-label="浅色画布"
+                      aria-pressed={canvasTheme === "light"}
+                      onClick={() => setCanvasTheme("light")}
+                    >
+                      <Sun size={14} weight="bold" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="深色画布"
+                      aria-pressed={canvasTheme === "dark"}
+                      onClick={() => setCanvasTheme("dark")}
+                    >
+                      <Moon size={14} weight="bold" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cl-tool-icon"
+                    aria-label="重播组件演示"
+                    title="重播演示"
+                    onClick={() => setReplayKey((k) => k + 1)}
+                  >
+                    <ArrowClockwise size={15} weight="bold" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                className={`cl-secondary-copy ${copiedPrompt ? "is-copied" : ""}`}
+                aria-label="复制 AI 复用指令"
+                onClick={handleCopyPrompt}
+              >
+                {copiedPrompt ? <Check size={15} weight="bold" aria-hidden="true" /> : <Sparkle size={15} aria-hidden="true" />}
+                <span>{copiedPrompt ? "已复制指令" : "AI 复用指令"}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`cl-primary-copy ${copiedCode ? "is-copied" : ""}`}
+                onClick={handleCopyCode}
+              >
+                {copiedCode ? <Check size={15} weight="bold" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                <span>{copiedCode ? "已复制源码" : "复制源码"}</span>
+              </button>
+            </div>
+          </div>
+
+          {tab === "preview" ? (
+            <div className="cl-detail-canvas" data-theme={canvasTheme} aria-label={`${recipe.title} 1:1 实时交互预览`}>
+              <LoadBoundary key={`${recipe.id}-${replayKey}`}>
+                <RecipeComponentPreview key={`${recipe.id}-${replayKey}`} recipeId={recipe.id} />
+              </LoadBoundary>
+            </div>
+          ) : (
+            <div className="cl-detail-code" aria-label={`${recipe.title} 单文件源码`}>
+              {loadingCode ? (
+                <div className="cl-detail-loading" role="status">正在读取单文件源码…</div>
+              ) : (
+                <AffectCodeBlock
+                  code={sourceCode}
+                  language="tsx"
+                  filename={compMeta.fileName}
+                  showLineNumbers
+                  maxHeight={640}
+                />
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {compMeta && (
+        <h2 className="cl-ref-subhead">原帖设计拆解与本机录屏对照</h2>
+      )}
 
       <div className="cl-ref-detail-grid">
         <div
@@ -796,6 +1005,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
     return (
       <ReferenceDetail
         recipe={detailRecipe}
+        initialTheme={canvasTheme}
         localMedia={mediaMap[detailRecipe.id] ?? null}
         onUploadMedia={uploadMedia}
         onNotify={onNotify}
@@ -901,6 +1111,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
               key={recipe.id}
               recipe={recipe}
               localMedia={mediaMap[recipe.id] ?? null}
+              canvasTheme={canvasTheme}
               onNotify={onNotify}
             />
           ))}
