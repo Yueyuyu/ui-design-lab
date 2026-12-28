@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { DesignDraftProvider } from "./gallery/DesignDraft.jsx";
 import { App } from "./App.jsx";
 import "./styles.css";
 import "./gallery/fonts/public-font.css";
@@ -10,6 +11,6 @@ import "./gallery/cover/cover.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <DesignDraftProvider><App /></DesignDraftProvider>
   </React.StrictMode>,
 );

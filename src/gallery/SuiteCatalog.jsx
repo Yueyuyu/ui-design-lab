@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, Circle, CircleHalf, MagnifyingGlass, Moon, Stack, Sun, X } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useDirectory } from "./useDirectory.js";
+import { useEffect, useMemo } from "react";
 import { recordEvent } from "./telemetry.js";
 import { SuiteCover } from "./SuiteCover.jsx";
 import { filterSuites, suiteStatusLabels } from "./catalog-data.js";
@@ -34,8 +35,10 @@ function SuiteCard({ suite, onOpenSuite }) {
 
 export function SuiteCatalog({ suites, onOpenSuite }) {
   useEffect(() => recordEvent("catalog_view"), []);
-  const [query, setQuery] = useState("");
+  const [{query}, change] = useDirectory("systems", {query: ""});
+  const setQuery = query => change({query});
   const filteredSuites = useMemo(() => filterSuites(suites, query), [suites, query]);
+  const single = filteredSuites.length === 1 ? filteredSuites[0] : null;
   return (
     <main className="catalog-page public-container">
       <PublicPageHeading className="catalog-intro" id="suite-directory-title" title="探索设计体系" description="为你的产品，找到合适的设计语言。" />
@@ -47,7 +50,9 @@ export function SuiteCatalog({ suites, onOpenSuite }) {
         {filteredSuites.length === 0 && <div className="catalog-empty"><h2>没有找到匹配的设计系统</h2><p>试试其他名称或场景关键词。</p><button type="button" onClick={() => setQuery("")}>重置筛选</button></div>}
         <p className="catalog-result" role="status">{query ? `找到 ${filteredSuites.length} 套设计系统` : `共 ${suites.length} 套独立设计系统`}</p>
       </section>
-      <footer className="catalog-footer"><p>场景展示设计语言，具体可用能力以套系文档为准。</p><a href="#/usage">用这套语言开始设计 <ArrowUpRight size={16} aria-hidden="true" /></a></footer>
+      <footer className="catalog-footer"><p>场景展示设计语言，具体可用能力以套系文档为准。</p>{single?.status !== "draft" && filteredSuites.length > 0 && (
+        <a href={single ? `#/usage?suite=${single.id}` : "#/usage"}>{single ? `使用${single.localizedName}` : "选择套系开始设计"} <ArrowUpRight size={16} aria-hidden="true" /></a>
+      )}</footer>
     </main>
   );
 }

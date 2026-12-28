@@ -1,3 +1,4 @@
+import { useDirectory } from "./useDirectory.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowClockwise,
@@ -181,7 +182,7 @@ function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
       >
         {item.hasClean && <span className="cl-stage-pill">2 styles</span>}
         <div
-          className="cl-stage-scaler"
+          className="cl-stage-scaler" inert
           style={{
             width: item.cardWidth,
             transform: `scale(${item.cardScale})`
@@ -272,7 +273,7 @@ function ReferenceCard({ recipe, localMedia, canvasTheme, onNotify }) {
           )
         ) : hasComponent ? (
           <div
-            className="cl-stage-scaler"
+            className="cl-stage-scaler" inert
             style={{
               width: compMeta.cardWidth,
               transform: `scale(${compMeta.cardScale})`
@@ -962,10 +963,12 @@ function ReferenceDetail({ recipe, initialTheme = "light", localMedia, onUploadM
 }
 
 export function RecipeGallery({ recipeId = null, onNotify }) {
-  const [query, setQuery] = useState("");
-  const [section, setSection] = useState("all");
-  const [styleVariant, setStyleVariant] = useState("classic");
-  const [canvasTheme, setCanvasTheme] = useState("light");
+  const [{query, section, styleVariant, canvasTheme}, change] = useDirectory("recipes",
+    {query: "", section: "all", styleVariant: "classic", canvasTheme: "light"}, !recipeId);
+  const setQuery = query => change({query});
+  const setSection = section => change({section});
+  const setStyleVariant = styleVariant => change({styleVariant});
+  const setCanvasTheme = canvasTheme => change({canvasTheme});
   const { mediaMap, uploadMedia } = useLocalRecipeMedia();
 
   const detailAffect = useMemo(() => (recipeId ? getAffectComponentById(recipeId) : null), [recipeId]);
@@ -1123,8 +1126,7 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
           <button
             type="button"
             onClick={() => {
-              setQuery("");
-              setSection("all");
+              change({query: "", section: "all"});
             }}
           >
             重置筛选

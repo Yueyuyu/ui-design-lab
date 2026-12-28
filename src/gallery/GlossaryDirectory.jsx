@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDirectory } from "./useDirectory.js";
+import { emptyWords, useDesignDraft } from "./DesignDraft.jsx";
+import { useEffect, useMemo } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -23,16 +25,14 @@ import "./public-pages.css";
 import "./glossary.css";
 
 export function GlossaryDirectory({ termId = null, onNotify }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  const [goal, setGoal] = useState("");
-  const [selectedTermIds, setSelectedTermIds] = useState([]);
-  const [selectedLanguageId, setSelectedLanguageId] = useState(null);
+  const [{query, category}, change] = useDirectory("glossary", {query: "", category: "all"});
+  const { draft, update, saved } = useDesignDraft();
+  const { goal, termIds: selectedTermIds, languageId: selectedLanguageId } = draft;
+  const setSelectedLanguageId = languageId => update({languageId});
 
   useEffect(() => {
     if (!termId) return;
-    setQuery("");
-    setCategory("all");
+    change({query: "", category: "all"});
     window.requestAnimationFrame(() => {
       document.getElementById(`term-${termId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
     });
@@ -59,13 +59,11 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
   );
 
   const toggleTerm = (id) => {
-    setSelectedTermIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    update({termIds: selectedTermIds.includes(id) ? selectedTermIds.filter(item => item !== id) : [...selectedTermIds, id]});
   };
 
   const clearComposer = () => {
-    setSelectedTermIds([]);
-    setSelectedLanguageId(null);
-    setGoal("");
+    update(emptyWords);
   };
 
   return (
@@ -105,12 +103,13 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
           )}
         </div>
 
+        {!saved && <p role="alert">本机存储不可用，刷新前请复制需求。</p>}
         <label className="glossary-goal-field">
           <span>一句话写下你想做什么界面（选填）</span>
           <input
             type="text"
             value={goal}
-            onChange={(event) => setGoal(event.target.value)}
+            onChange={(event) => update({goal: event.target.value})}
             placeholder="例如：一个管理我个人月度订阅与扣款提醒的桌面小工具"
           />
         </label>
@@ -157,10 +156,10 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
               aria-label="搜索 UI 高频词或大白话"
               placeholder="搜大白话或术语，如：模糊、太挤…"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => change({query: event.target.value})}
             />
             {query ? (
-              <button type="button" aria-label="清除词典搜索" onClick={() => setQuery("")}>
+              <button type="button" aria-label="清除词典搜索" onClick={() => change({query: ""})}>
                 <X size={16} aria-hidden="true" />
               </button>
             ) : null}
@@ -172,7 +171,7 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
             type="button"
             className="recipes-pill"
             aria-pressed={category === "all"}
-            onClick={() => setCategory("all")}
+            onClick={() => change({category: "all"})}
           >
             <span>全部词条</span>
             <small>{glossaryTerms.length}</small>
@@ -183,7 +182,7 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
               type="button"
               className="recipes-pill"
               aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
+              onClick={() => change({category: item.id})}
             >
               <span>{item.label}</span>
               <small>{glossaryTerms.filter((term) => term.category === item.id).length}</small>
@@ -269,8 +268,7 @@ export function GlossaryDirectory({ termId = null, onNotify }) {
             <button
               type="button"
               onClick={() => {
-                setQuery("");
-                setCategory("all");
+                change({query: "", category: "all"});
               }}
             >
               重置筛选

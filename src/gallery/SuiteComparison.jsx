@@ -75,16 +75,16 @@ export function SuiteComparison({ onNotify, onOpenSuite }) {
   };
   const chooseSuite = (slot, id) => {
     const chosen = suites.find(suite => suite.id === id);
-    if(slot === 'a') setSuiteAId(id); else setSuiteBId(id);
-    setActiveSlot(slot);
-    if(!chosen.densities.includes(density)) setDensity(chosen.densities[0]);
-    if(!chosen.comparison?.scenarios.includes(scenarioId) && chosen.comparison?.scenarios.length) {
-      const next = chosen.comparison.scenarios[0];
-      const partner = suites.find(suite => suite.id !== id && suite.comparison?.scenarios.includes(next));
-      setScenarioId(next);
-      if(partner) { if(slot === 'a') setSuiteBId(partner.id); else setSuiteAId(partner.id); }
-      if(next === 'record-workflow') setActiveModuleId('record-detail');
+    if (!chosen?.comparison?.scenarios.includes(scenarioId)) return;
+    if (slot === "a") {
+      if (suiteBId === id) setSuiteBId(suiteAId);
+      setSuiteAId(id);
+    } else {
+      if (suiteAId === id) setSuiteAId(suiteBId);
+      setSuiteBId(id);
     }
+    setActiveSlot(slot);
+    if (!chosen.densities.includes(density)) setDensity(chosen.densities[0]);
   };
   const notify = (message) => onNotify?.(message);
   const copyInstruction = async () => {
@@ -106,6 +106,7 @@ export function SuiteComparison({ onNotify, onOpenSuite }) {
       <section className="comparison-workbench">
         <ComparisonControls
           suites={suites}
+          scenarioId={scenarioId}
           suiteAId={suiteAId}
           suiteBId={suiteBId}
           viewport={viewport}
@@ -125,7 +126,7 @@ export function SuiteComparison({ onNotify, onOpenSuite }) {
             <button type="button" role="tab" aria-selected={activeSlot === "a"} data-active={activeSlot === "a" ? "true" : "false"} onClick={() => changeSlot("a")}>{suiteA.displayName}</button>
             <button type="button" role="tab" aria-selected={activeSlot === "b"} data-active={activeSlot === "b" ? "true" : "false"} onClick={() => changeSlot("b")}>{suiteB.displayName}</button>
           </div>
-          <a className="comparison-adopt" href={`#/usage?suite=${activeSuite.id}`}>采用{activeSuite.localizedName} →</a>
+          {activeSuite.status !== "draft" && <a className="comparison-adopt" href={`#/usage?suite=${activeSuite.id}`}>采用{activeSuite.localizedName} →</a>}
         </div>
 
         <section ref={canvasRef} className="comparison-canvas" aria-live="polite">

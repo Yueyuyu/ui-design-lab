@@ -42,7 +42,7 @@ function readGalleryLocation() {
   if(parts[0]==="kits") return {view:"catalog",suiteId:null,page:null,section:null};
   if(parts[0]==="recipes") return {view:"recipes",suiteId:null,page:parts[1] ?? null,section:null};
   if(parts[0]==="glossary") return {view:"glossary",suiteId:null,page:parts[1] ?? null,section:null};
-  if(parts[0]==="usage") return {view:"usage",suiteId:null,page:parts[1] ?? null,section:null};
+  if(parts[0]==="usage") return {view:"usage",suiteId:new URLSearchParams(window.location.hash.split("?")[1]).get("suite"),page:parts[1] ?? null,section:null};
   if (parts[0] === "compare") {
     return { view: "compare", suiteId: null, page: null, section: null };
   }
@@ -146,7 +146,8 @@ export function App() {
   const [suiteMenuOpen, setSuiteMenuOpen] = useState(false);
   const [suiteQuery, setSuiteQuery] = useState("");
   const suiteMenuRef = useRef(null);
-  const currentSuite = useMemo(() => getSuiteById(location.suiteId), [location.suiteId]);
+  const currentSuite = useMemo(() => location.view === "suite" ? getSuiteById(location.suiteId) : null, [location.view, location.suiteId]);
+  const unavailable = location.view === "usage" && !location.page && getSuiteById(location.suiteId)?.status === "draft";
 
   useEffect(() => {
     const handleHashChange = () => setLocation(readGalleryLocation());
@@ -249,7 +250,13 @@ export function App() {
           activeView={location.view}
           onHome={openCatalog}
         />
-        {location.view === "usage" ? (
+        {unavailable ? (
+          <main className="public-container">
+            <h1>{getSuiteById(location.suiteId).localizedName}仍在开发中</h1>
+            <p>暂时无法生成接入指令，请先选择可用的套系。</p>
+            <a href="#/usage">重新选择套系</a>
+          </main>
+        ) : location.view === "usage" ? (
           <LoadBoundary><Suspense fallback={<p>正在加载使用指南…</p>}><UsageGuide reference={location.page}/></Suspense></LoadBoundary>
         ) : location.view === "recipes" ? (
           <LoadBoundary><Suspense fallback={<div className="lab-loading" role="status">正在加载交互方案库…</div>}><RecipeGallery recipeId={location.page} onNotify={setToast} /></Suspense></LoadBoundary>
