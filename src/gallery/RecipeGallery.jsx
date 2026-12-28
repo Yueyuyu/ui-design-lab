@@ -1,14 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowClockwise,
+  ArrowLeft,
   ArrowsOutSimple,
   ArrowUpRight,
   BookOpenText,
+  Check,
   Code,
+  Copy,
+  Eye,
   FilmStrip,
   MagnifyingGlass,
+  Moon,
   Pause,
   Play,
   Sparkle,
+  Sun,
   UploadSimple,
   WarningCircle,
   X
@@ -18,14 +25,25 @@ import { getTermById } from "../registry/glossary.js";
 import {
   buildRecipeAgentPrompt,
   filterRecipes,
-  recipeCategoryLabels,
-  recipeStatusLabels
+  recipeCategoryLabels
 } from "./recipe-utils.js";
+import {
+  AFFECT_CATEGORY_LABELS,
+  AffectCodeBlock,
+  AffectComponentPreview,
+  affectComponents,
+  buildAffectReusePrompt,
+  getAffectComponentById,
+  loadAffectSource
+} from "./affectui-catalog.jsx";
+import { copyText } from "./copyText.js";
 import { PublicCopyButton } from "./PublicCopyButton.jsx";
 import { PublicPageHeading } from "./PublicPageHeading.jsx";
 import { LoadBoundary } from "./LoadBoundary.jsx";
 import "./public-pages.css";
 import "./recipes.css";
+
+const ACCEPT_MEDIA = ".mp4,.webm,.mov,.gif,.webp,.png,.jpg,.jpeg";
 
 const RESOURCE_KIND_LABELS = {
   "live-demo": "官方在线体验",
@@ -34,36 +52,29 @@ const RESOURCE_KIND_LABELS = {
   product: "关联产品"
 };
 
-const ACCEPT_MEDIA = ".mp4,.webm,.mov,.gif,.webp,.png,.jpg,.jpeg";
-
-const demoComponentCache = new Map();
-
-function getLazyDemo(recipe) {
-  if (!recipe.loadDemo) return null;
-  if (!demoComponentCache.has(recipe.id)) {
-    demoComponentCache.set(recipe.id, lazy(recipe.loadDemo));
-  }
-  return demoComponentCache.get(recipe.id);
+function navigateHash(hash) {
+  window.history.pushState(null, "", hash);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 function useLocalRecipeMedia() {
   const [mediaMap, setMediaMap] = useState({});
 
-  const refresh = useCallback(() => {
-    if (!import.meta.env.DEV) return;
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    let active = true;
     fetch("/__recipe-media__/index.json")
       .then((response) => (response.ok ? response.json() : {}))
       .then((data) => {
-        if (data && typeof data === "object") {
+        if (active && data && typeof data === "object") {
           setMediaMap(data);
         }
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const uploadMedia = useCallback(async (recipeId, file) => {
     const extMatch = /\.(mp4|webm|mov|gif|webp|png|jpg|jpeg)$/i.exec(file.name);
@@ -87,22 +98,17 @@ function useLocalRecipeMedia() {
   return { mediaMap, uploadMedia };
 }
 
-function LoopVideoFrame({ src, playing, title, className = "recipe-media-fill" }) {
-  const videoRef = useRef(null);
-
+function LoopVideo({ src, playing, title, className }) {
+  const ref = useRef(null);
   useEffect(() => {
-    const node = videoRef.current;
+    const node = ref.current;
     if (!node) return;
-    if (playing) {
-      node.play?.().catch(() => {});
-    } else {
-      node.pause?.();
-    }
+    if (playing) node.play?.().catch(() => {});
+    else node.pause?.();
   }, [playing, src]);
-
   return (
     <video
-      ref={videoRef}
+      ref={ref}
       className={className}
       src={src}
       autoPlay={playing}
@@ -114,42 +120,399 @@ function LoopVideoFrame({ src, playing, title, className = "recipe-media-fill" }
   );
 }
 
-function pickPrimaryAction(recipe) {
-  const live = recipe.resources?.find((item) => item.kind === "live-demo");
-  if (live) return { label: "打开官方在线体验", url: live.url, tone: "primary" };
-  const skill = recipe.resources?.find((item) => item.kind === "skill");
-  if (skill) return { label: "获取免费动效 Skill", url: skill.url, tone: "primary" };
-  if (recipe.source?.url) return { label: "前往 X 查看原视频", url: recipe.source.url, tone: "subtle" };
-  return null;
+function CircleCopyButton({ onCopyAction, label }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleClick = async (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    try {
+      await onCopyAction();
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // 忽略剪贴板权限拒绝
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className={`cl-icon-copy ${copied ? "is-copied" : ""}`}
+      aria-label={label}
+      title={copied ? "已复制" : label}
+      onClick={handleClick}
+    >
+      {copied ? <Check size={15} weight="bold" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+    </button>
+  );
 }
 
-function pickFrameBadge(recipe, hasMedia, isVideo, hasStatic) {
-  if (hasMedia) return { text: isVideo ? "动图循环" : "本机画面", tone: "live" };
-  if (recipe.resources?.some((item) => item.kind === "live-demo")) {
-    return { text: "有官方体验 & 免费源码", tone: "live" };
-  }
-  if (recipe.resources?.some((item) => item.kind === "skill")) {
-    return { text: "有免费 AI 动效 Skill", tone: "accent" };
-  }
-  if (hasStatic) {
-    return { text: recipeStatusLabels[recipe.status] ?? "已定稿", tone: "accent" };
-  }
-  return { text: "拖入动图/录屏即可播放", tone: "neutral" };
+function AffectCard({ item, styleVariant, canvasTheme, onNotify }) {
+  const openDetail = () => navigateHash(`#/recipes/${item.id}`);
+
+  const handleQuickCopy = async () => {
+    const code = await loadAffectSource(item, styleVariant);
+    await copyText(code);
+    onNotify?.(`已复制「${item.title}」单文件源码`);
+  };
+
+  return (
+    <article className="cl-card" data-component-id={item.id} data-kind="component">
+      <div
+        className="cl-card__stage"
+        data-theme={canvasTheme}
+        role="button"
+        tabIndex={0}
+        aria-label={`进入 ${item.title}（${item.zhTitle}）详情与源码`}
+        onClick={openDetail}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetail();
+          }
+        }}
+      >
+        {item.hasClean && <span className="cl-stage-pill">2 styles</span>}
+        <div
+          className="cl-stage-scaler"
+          style={{
+            width: item.cardWidth,
+            transform: `scale(${item.cardScale})`
+          }}
+        >
+          <LoadBoundary>
+            <AffectComponentPreview item={item} variant={styleVariant} compact />
+          </LoadBoundary>
+        </div>
+      </div>
+
+      <footer className="cl-card__foot">
+        <button type="button" className="cl-card__meta" onClick={openDetail}>
+          <h2>{item.title}</h2>
+          <p>{item.zhTitle} · {item.summary}</p>
+        </button>
+        <CircleCopyButton label={`复制 ${item.title} 单文件源码`} onCopyAction={handleQuickCopy} />
+      </footer>
+    </article>
+  );
 }
 
-function RecipeTile({ recipe, localMedia, onUploadMedia, onOpenDetail, onOpenLightbox, onNotify }) {
-  const LazyDemo = getLazyDemo(recipe);
-  const agentPrompt = useMemo(() => buildRecipeAgentPrompt(recipe), [recipe]);
+function ReferenceCard({ recipe, localMedia, onNotify }) {
+  const openDetail = () => navigateHash(`#/recipes/${recipe.id}`);
   const media = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
+  const hasMedia = Boolean(media);
+  const isVideo = media?.kind === "video";
+  const hasStatic = !hasMedia && Boolean(recipe.previewUrl);
+
+  const badgeText = hasMedia
+    ? isVideo
+      ? "动图循环"
+      : "本机画面"
+    : recipe.resources?.some((r) => r.kind === "live-demo")
+      ? "官方体验"
+      : recipe.resources?.some((r) => r.kind === "skill")
+        ? "免费 Skill"
+        : hasStatic
+          ? "已定稿"
+          : "灵感参考";
+
+  const handleQuickCopy = async () => {
+    await copyText(buildRecipeAgentPrompt(recipe));
+    onNotify?.(`已复制「${recipe.title}」的 AI 描述`);
+  };
+
+  return (
+    <article className="cl-card" data-recipe-id={recipe.id} data-kind="reference">
+      <div
+        className="cl-card__stage cl-card__stage--ref"
+        role="button"
+        tabIndex={0}
+        aria-label={`进入 ${recipe.title} 拆解详情`}
+        onClick={openDetail}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetail();
+          }
+        }}
+      >
+        <span className="cl-stage-pill">{badgeText}</span>
+
+        {hasMedia ? (
+          isVideo ? (
+            <LoopVideo src={media.url} playing title={recipe.title} className="cl-ref-media" />
+          ) : (
+            <img src={media.url} alt={`${recipe.title} 动图预览`} className="cl-ref-media" loading="lazy" />
+          )
+        ) : hasStatic ? (
+          <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} className="cl-ref-static" loading="lazy" />
+        ) : (
+          <div className="cl-ref-poster">
+            {recipe.palette?.length > 0 && (
+              <span className="cl-ref-dots" aria-hidden="true">
+                {recipe.palette.map((hex) => (
+                  <i key={hex} style={{ backgroundColor: hex }} />
+                ))}
+              </span>
+            )}
+            <p className="cl-ref-poster__quote">
+              {recipe.source.postExcerpt ? `“${recipe.source.postExcerpt}”` : recipe.title}
+            </p>
+            <span className="cl-ref-poster__author">
+              {recipe.source.author}
+              {recipe.source.handle ? ` (${recipe.source.handle})` : ""}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <footer className="cl-card__foot">
+        <button type="button" className="cl-card__meta" onClick={openDetail}>
+          <h2>{recipe.title}</h2>
+          <p>{recipe.summary}</p>
+        </button>
+        <CircleCopyButton label={`复制 ${recipe.title} 的 AI 指令`} onCopyAction={handleQuickCopy} />
+      </footer>
+    </article>
+  );
+}
+
+function AffectComponentDetail({ item, initialStyle, initialTheme, onNotify }) {
+  const [tab, setTab] = useState("preview");
+  const [styleVariant, setStyleVariant] = useState(item.hasClean ? initialStyle : "classic");
+  const [canvasTheme, setCanvasTheme] = useState(initialTheme);
+  const [replayKey, setReplayKey] = useState(0);
+  const [sourceCode, setSourceCode] = useState("");
+  const [loadingCode, setLoadingCode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const activePath = styleVariant === "clean" && item.cleanPath ? item.cleanPath : item.classicPath;
+  const reusePrompt = useMemo(() => buildAffectReusePrompt(item, styleVariant), [item, styleVariant]);
+
+  useEffect(() => {
+    setStyleVariant(item.hasClean ? initialStyle : "classic");
+    setTab("preview");
+    setReplayKey(0);
+    setCopiedCode(false);
+    setCopiedPrompt(false);
+  }, [item.id, item.hasClean, initialStyle]);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingCode(true);
+    loadAffectSource(item, styleVariant).then((text) => {
+      if (active) {
+        setSourceCode(text);
+        setLoadingCode(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [item, styleVariant]);
+
+  const handleCopyPrompt = async () => {
+    try {
+      await copyText(reusePrompt);
+      setCopiedPrompt(true);
+      onNotify?.(`已复制「${item.title}」的 AI 复用指令`);
+      window.setTimeout(() => setCopiedPrompt(false), 1600);
+    } catch {
+      onNotify?.("复制失败，请检查剪贴板权限");
+    }
+  };
+
+  const handleCopyCode = async () => {
+    try {
+      const text = sourceCode || (await loadAffectSource(item, styleVariant));
+      await copyText(text);
+      setCopiedCode(true);
+      onNotify?.(`已复制 ${activePath} 完整源码`);
+      window.setTimeout(() => setCopiedCode(false), 1600);
+    } catch {
+      onNotify?.("复制失败，请检查剪贴板权限");
+    }
+  };
+
+  return (
+    <main className="public-page public-container cl-detail-page">
+      <nav className="cl-breadcrumb" aria-label="组件面包屑">
+        <a href="#/recipes" className="cl-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>交互与视觉方案库</span>
+        </a>
+        <span>/</span>
+        <span>{AFFECT_CATEGORY_LABELS[item.category] ?? item.category}</span>
+        <span>/</span>
+        <strong>{item.title}</strong>
+      </nav>
+
+      <header className="cl-detail-head">
+        <div>
+          <h1>
+            {item.title} <small>{item.zhTitle}</small>
+          </h1>
+          <p>{item.summary}</p>
+        </div>
+        <div className="cl-detail-source-line">
+          <span>单文件零依赖 React 组件 · MIT License</span>
+          <code>libraries/affectui/{activePath}</code>
+          <a href="https://github.com/flohoeller/affectui" target="_blank" rel="noreferrer">
+            affectUI 上游仓库 <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      <div className="cl-detail-bar">
+        <div className="cl-segmented" role="tablist" aria-label="切换预览与源码">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "preview"}
+            onClick={() => setTab("preview")}
+          >
+            <Eye size={15} aria-hidden="true" />
+            <span>预览</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "code"}
+            onClick={() => setTab("code")}
+          >
+            <Code size={15} aria-hidden="true" />
+            <span>源码</span>
+          </button>
+        </div>
+
+        <div className="cl-detail-tools">
+          {item.hasClean && (
+            <div className="cl-mini-seg" role="group" aria-label="切换组件风格">
+              <button
+                type="button"
+                aria-pressed={styleVariant === "classic"}
+                onClick={() => setStyleVariant("classic")}
+              >
+                Classic
+              </button>
+              <button
+                type="button"
+                aria-pressed={styleVariant === "clean"}
+                onClick={() => setStyleVariant("clean")}
+              >
+                Clean
+              </button>
+            </div>
+          )}
+
+          {tab === "preview" && (
+            <>
+              <div className="cl-mini-seg" role="group" aria-label="切换画布明暗主题">
+                <button
+                  type="button"
+                  aria-label="浅色画布"
+                  aria-pressed={canvasTheme === "light"}
+                  onClick={() => setCanvasTheme("light")}
+                >
+                  <Sun size={14} weight="bold" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="深色画布"
+                  aria-pressed={canvasTheme === "dark"}
+                  onClick={() => setCanvasTheme("dark")}
+                >
+                  <Moon size={14} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="cl-tool-icon"
+                aria-label="重播组件演示"
+                title="重播演示"
+                onClick={() => setReplayKey((k) => k + 1)}
+              >
+                <ArrowClockwise size={15} weight="bold" aria-hidden="true" />
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            className={`cl-secondary-copy ${copiedPrompt ? "is-copied" : ""}`}
+            aria-label="复制 AI 复用指令"
+            onClick={handleCopyPrompt}
+          >
+            {copiedPrompt ? <Check size={15} weight="bold" aria-hidden="true" /> : <Sparkle size={15} aria-hidden="true" />}
+            <span>{copiedPrompt ? "已复制指令" : "AI 复用指令"}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`cl-primary-copy ${copiedCode ? "is-copied" : ""}`}
+            onClick={handleCopyCode}
+          >
+            {copiedCode ? <Check size={15} weight="bold" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            <span>{copiedCode ? "已复制源码" : "复制源码"}</span>
+          </button>
+        </div>
+      </div>
+
+      {tab === "preview" ? (
+        <section className="cl-detail-canvas" data-theme={canvasTheme} aria-label={`${item.title} 实时交互预览`}>
+          <LoadBoundary key={`${item.id}-${styleVariant}-${replayKey}`}>
+            <AffectComponentPreview key={`${item.id}-${styleVariant}-${replayKey}`} item={item} variant={styleVariant} />
+          </LoadBoundary>
+        </section>
+      ) : (
+        <section className="cl-detail-code" aria-label={`${item.title} 单文件源码`}>
+          {loadingCode ? (
+            <div className="cl-detail-loading" role="status">正在读取单文件源码…</div>
+          ) : (
+            <AffectCodeBlock code={sourceCode} language="tsx" filename={activePath} showLineNumbers maxHeight={640} />
+          )}
+        </section>
+      )}
+
+      <section className="cl-detail-usage">
+        <div>
+          <strong>如何直接用到你的项目</strong>
+          <p>
+            点右上角「复制源码」粘贴为任意 React 项目的单文件即可运行（样式与动效全内置，不依赖 Tailwind 或第三方动画库）；也可以点「AI 复用指令」把指向 <code>libraries/affectui/{activePath}</code> 的指令发给 AI，让它直接基于这份真代码接入你的业务数据。
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function ReferenceDetail({ recipe, localMedia, onUploadMedia, onNotify }) {
   const [playing, setPlaying] = useState(true);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef(null);
 
-  const isVideo = media?.kind === "video";
+  const media = localMedia ?? (recipe.mediaUrl ? { url: recipe.mediaUrl, kind: recipe.mediaKind } : null);
   const hasMedia = Boolean(media);
-  const hasStatic = !hasMedia && !LazyDemo && Boolean(recipe.previewUrl);
-  const badge = pickFrameBadge(recipe, hasMedia, isVideo, hasStatic);
-  const primaryAction = pickPrimaryAction(recipe);
+  const isVideo = media?.kind === "video";
+  const hasStatic = !hasMedia && Boolean(recipe.previewUrl);
+  const agentPrompt = useMemo(() => buildRecipeAgentPrompt(recipe), [recipe]);
+  const linkedTerms = useMemo(
+    () => (recipe.relatedTerms ?? []).map((termId) => getTermById(termId)).filter(Boolean),
+    [recipe]
+  );
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setLightboxOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [lightboxOpen]);
 
   const handleFile = async (file) => {
     if (!file || !import.meta.env.DEV) return;
@@ -163,335 +526,127 @@ function RecipeTile({ recipe, localMedia, onUploadMedia, onOpenDetail, onOpenLig
   };
 
   return (
-    <article className="recipe-tile" data-recipe-id={recipe.id} id={`recipe-${recipe.id}`}>
-      <div
-        className={`recipe-frame ${dragging ? "is-dragging" : ""}`}
-        data-kind={hasMedia ? "media" : LazyDemo ? "demo" : hasStatic ? "static" : "editorial"}
-        onDragOver={(event) => {
-          if (!import.meta.env.DEV) return;
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          if (!import.meta.env.DEV) return;
-          event.preventDefault();
-          setDragging(false);
-          handleFile(event.dataTransfer.files?.[0]);
-        }}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={ACCEPT_MEDIA}
-          hidden
-          onChange={(event) => {
-            handleFile(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
+    <main className="public-page public-container cl-detail-page" data-recipe-id={recipe.id}>
+      <nav className="cl-breadcrumb" aria-label="方案面包屑">
+        <a href="#/recipes" className="cl-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>交互与视觉方案库</span>
+        </a>
+        <span>/</span>
+        <span>{recipeCategoryLabels[recipe.category] ?? "灵感参考"}</span>
+        <span>/</span>
+        <strong>{recipe.title}</strong>
+      </nav>
 
-        <div className="recipe-frame__hud">
-          <span className="recipe-frame__pill" data-tone={badge.tone}>
-            {hasMedia ? (
-              <FilmStrip size={13} weight="fill" aria-hidden="true" />
-            ) : (
-              <Sparkle size={13} weight="fill" aria-hidden="true" />
-            )}
-            <span>{badge.text}</span>
-          </span>
-
-          <div className="recipe-frame__tools">
-            {recipe.palette?.length > 0 && !hasMedia && (
-              <span className="recipe-palette" aria-hidden="true">
-                {recipe.palette.map((color) => (
-                  <i key={color} style={{ backgroundColor: color }} />
-                ))}
-              </span>
-            )}
-
-            {isVideo && (
-              <button
-                type="button"
-                className="recipe-hud-icon"
-                aria-label={playing ? `暂停 ${recipe.title} 动图` : `播放 ${recipe.title} 动图`}
-                title={playing ? "暂停动图" : "播放动图"}
-                onClick={() => setPlaying((value) => !value)}
-              >
-                {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
-              </button>
-            )}
-
-            {(hasMedia || hasStatic) && (
-              <button
-                type="button"
-                className="recipe-hud-icon"
-                aria-label={`放大查看 ${recipe.title}`}
-                title="放大查看"
-                onClick={() =>
-                  onOpenLightbox({
-                    recipe,
-                    media: hasMedia ? media : { url: recipe.previewUrl, kind: "image" }
-                  })
-                }
-              >
-                <ArrowsOutSimple size={14} weight="bold" aria-hidden="true" />
-              </button>
-            )}
-
-            {import.meta.env.DEV && !hasStatic && (
-              <button
-                type="button"
-                className="recipe-hud-icon"
-                aria-label={`导入或替换 ${recipe.title} 动图`}
-                title="导入/替换本地动图 (.mp4/.webm/.mov/.gif/.png)"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <UploadSimple size={14} weight="bold" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+      <header className="cl-detail-head">
+        <div>
+          <h1>{recipe.title}</h1>
+          <p>{recipe.summary}</p>
         </div>
+        <div className="cl-detail-source-line">
+          <span>
+            来源：{recipe.source.author}
+            {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
+          </span>
+          {recipe.source.url && (
+            <a href={recipe.source.url} target="_blank" rel="noreferrer">
+              查看原帖 <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </header>
 
-        <div className="recipe-frame__body">
+      <div className="cl-ref-detail-grid">
+        <div
+          className={`cl-ref-stage ${dragging ? "is-dragging" : ""}`}
+          data-kind={hasMedia ? "media" : hasStatic ? "static" : "empty"}
+          onDragOver={(event) => {
+            if (!import.meta.env.DEV) return;
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            if (!import.meta.env.DEV) return;
+            event.preventDefault();
+            setDragging(false);
+            handleFile(event.dataTransfer.files?.[0]);
+          }}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ACCEPT_MEDIA}
+            hidden
+            onChange={(event) => {
+              handleFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+
           {hasMedia ? (
-            <div
-              className="recipe-media-stage"
-              onDoubleClick={() => onOpenLightbox({ recipe, media })}
-            >
+            <>
               {isVideo ? (
-                <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} />
+                <LoopVideo src={media.url} playing={playing} title={recipe.title} className="cl-ref-media" />
               ) : (
-                <img className="recipe-media-fill" src={media.url} alt={`${recipe.title} 动图预览`} loading="lazy" />
+                <img src={media.url} alt={`${recipe.title} 动图预览`} className="cl-ref-media" />
               )}
-            </div>
-          ) : LazyDemo ? (
-            <div className="recipe-frame__demo-slot">
-              <LoadBoundary>
-                <Suspense fallback={<div className="recipe-stage-loading" role="status">正在加载交互演示…</div>}>
-                  <LazyDemo />
-                </Suspense>
-              </LoadBoundary>
-            </div>
-          ) : hasStatic ? (
-            <div className="recipe-frame__static-slot">
-              <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} loading="lazy" />
-            </div>
-          ) : (
-            <div className="recipe-editorial">
-              <div className="recipe-editorial__copy">
-                {recipe.source.postExcerpt ? (
-                  <p className="recipe-editorial__quote">“{recipe.source.postExcerpt}”</p>
-                ) : null}
-                <p className="recipe-editorial__summary">{recipe.summary}</p>
-                <div className="recipe-editorial__tags">
-                  {(recipe.tags ?? []).slice(0, 5).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="recipe-editorial__foot">
-                {primaryAction ? (
-                  <a
-                    className={`recipe-editorial__cta recipe-editorial__cta--${primaryAction.tone}`}
-                    href={primaryAction.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <span>{primaryAction.label}</span>
-                    <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
-                  </a>
-                ) : null}
-                {import.meta.env.DEV ? (
+              <div className="cl-ref-stage__tools">
+                {isVideo && (
                   <button
                     type="button"
-                    className="recipe-upload-trigger"
+                    className="cl-tool-icon"
+                    aria-label={playing ? "暂停动图" : "播放动图"}
+                    onClick={() => setPlaying((v) => !v)}
+                  >
+                    {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="cl-tool-icon"
+                  aria-label={`放大查看 ${recipe.title}`}
+                  onClick={() => setLightboxOpen(true)}
+                >
+                  <ArrowsOutSimple size={14} weight="bold" aria-hidden="true" />
+                </button>
+                {import.meta.env.DEV && (
+                  <button
+                    type="button"
+                    className="cl-tool-icon"
+                    aria-label={`替换 ${recipe.title} 动图`}
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <UploadSimple size={14} weight="bold" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </>
+          ) : hasStatic ? (
+            <img src={recipe.previewUrl} alt={`${recipe.title} 确认定稿`} className="cl-ref-static" />
+          ) : (
+            <div className="cl-ref-empty-stage">
+              <FilmStrip size={28} aria-hidden="true" />
+              {recipe.source.postExcerpt && <blockquote>“{recipe.source.postExcerpt}”</blockquote>}
+              <p>可把录屏（macOS .mov / .mp4 / .webm / .gif）直接拖到这里循环预览，不提交公开仓库。</p>
+              <div className="cl-demo-row">
+                {import.meta.env.DEV && (
+                  <button type="button" className="cl-primary-copy" onClick={() => fileInputRef.current?.click()}>
+                    <UploadSimple size={15} weight="bold" aria-hidden="true" />
                     <span>拖入或选择动图</span>
                   </button>
-                ) : (
-                  <span className="recipe-editorial__drop">
-                    本机放 <code>{recipe.id}.mp4</code> 自动循环播放
-                  </span>
+                )}
+                {recipe.resources?.[0] && (
+                  <a href={recipe.resources[0].url} target="_blank" rel="noreferrer" className="public-button public-button--small">
+                    {recipe.resources[0].label} <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {dragging && (
-          <div className="recipe-drop-overlay" aria-hidden="true">
-            <UploadSimple size={28} weight="bold" />
-            <span>松开即导入「{recipe.title}」动图框</span>
-          </div>
-        )}
-      </div>
-
-      <footer className="recipe-tile__bar">
-        <div className="recipe-tile__meta">
-          <div className="recipe-tile__title-row">
-            <button type="button" className="recipe-tile__title" onClick={() => onOpenDetail(recipe.id)}>
-              <h2>{recipe.title}</h2>
-            </button>
-            <span className="recipe-tile__cat">{recipeCategoryLabels[recipe.category] ?? recipe.category}</span>
-          </div>
-          <div className="recipe-tile__source">
-            <span>
-              {recipe.source.author}
-              {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
-            </span>
-            {recipe.source.url ? (
-              <a className="recipe-source__link" href={recipe.source.url} target="_blank" rel="noreferrer">
-                查看原帖 <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="recipe-tile__actions">
-          <button
-            type="button"
-            className="public-button public-button--small"
-            onClick={() => onOpenDetail(recipe.id)}
-          >
-            拆解
-          </button>
-          <PublicCopyButton
-            text={agentPrompt}
-            label={`复制 ${recipe.title} 的 AI 指令`}
-            onCopy={() => onNotify?.(`已复制「${recipe.title}」的 AI 描述`)}
-          />
-        </div>
-      </footer>
-    </article>
-  );
-}
-
-function RecipeLightbox({ state, onClose, onOpenDetail, onNotify }) {
-  const [playing, setPlaying] = useState(true);
-  const agentPrompt = useMemo(() => (state ? buildRecipeAgentPrompt(state.recipe) : ""), [state]);
-
-  useEffect(() => {
-    setPlaying(true);
-  }, [state]);
-
-  useEffect(() => {
-    if (!state) return undefined;
-    const handleKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [state, onClose]);
-
-  if (!state) return null;
-  const { recipe, media } = state;
-  const isVideo = media.kind === "video";
-
-  return (
-    <div className="recipe-lightbox" role="dialog" aria-modal="true" aria-label={`${recipe.title} 大图预览`}>
-      <div className="recipe-lightbox__backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="recipe-lightbox__panel">
-        <header className="recipe-lightbox__head">
-          <div>
-            <h2>{recipe.title}</h2>
-            <span>
-              {recipe.source.author}
-              {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
-            </span>
-          </div>
-          <div className="recipe-lightbox__actions">
-            {isVideo && (
-              <button
-                type="button"
-                className="public-button public-button--small"
-                onClick={() => setPlaying((value) => !value)}
-              >
-                {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
-                <span>{playing ? "暂停" : "播放"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="public-button public-button--small"
-              onClick={() => {
-                onClose();
-                onOpenDetail(recipe.id);
-              }}
-            >
-              查看拆解
-            </button>
-            <PublicCopyButton
-              text={agentPrompt}
-              label={`复制 ${recipe.title} AI 描述`}
-              onCopy={() => onNotify?.(`已复制「${recipe.title}」的 AI 描述`)}
-            />
-            <button type="button" className="recipe-drawer__close" aria-label="关闭放大预览" onClick={onClose}>
-              <X size={18} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-
-        <div className="recipe-lightbox__stage">
-          {isVideo ? (
-            <LoopVideoFrame src={media.url} playing={playing} title={recipe.title} className="recipe-lightbox__media" />
-          ) : (
-            <img src={media.url} alt={`${recipe.title} 放大预览`} className="recipe-lightbox__media" />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
-  const agentPrompt = useMemo(() => (recipe ? buildRecipeAgentPrompt(recipe) : ""), [recipe]);
-  const linkedTerms = useMemo(
-    () => (recipe?.relatedTerms ?? []).map((termId) => getTermById(termId)).filter(Boolean),
-    [recipe]
-  );
-
-  useEffect(() => {
-    if (!recipe) return undefined;
-    const handleKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [recipe, onClose]);
-
-  if (!recipe) return null;
-
-  return (
-    <div className="recipe-drawer-layer" role="dialog" aria-modal="true" aria-labelledby="recipe-drawer-title">
-      <div className="recipe-drawer-backdrop" onClick={onClose} aria-hidden="true" />
-      <aside className="recipe-drawer">
-        <header className="recipe-drawer__head">
-          <div>
-            <div className="recipe-drawer__badges">
-              <span className="recipe-badge" data-status={recipe.status}>
-                <Sparkle size={13} weight="fill" aria-hidden="true" />
-                {recipeStatusLabels[recipe.status] ?? recipe.status}
-              </span>
-              <span className="recipe-badge recipe-badge--category">
-                {recipeCategoryLabels[recipe.category] ?? recipe.category}
-              </span>
-              <span className="recipe-drawer__date">收录于 {recipe.recordedOn}</span>
-            </div>
-            <h2 id="recipe-drawer-title">{recipe.title}</h2>
-            {recipe.subtitle ? <p className="recipe-drawer__subtitle">{recipe.subtitle}</p> : null}
-          </div>
-          <button type="button" className="recipe-drawer__close" aria-label="关闭方案拆解" onClick={onClose}>
-            <X size={20} weight="bold" aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="recipe-drawer__body">
-          <p className="recipe-drawer__summary">{recipe.summary}</p>
-
+        <div className="cl-ref-info">
           {recipe.resources?.length > 0 && (
             <section className="recipe-resources" aria-label="官方资源与源码状态">
               <h3>
@@ -517,55 +672,17 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
             </section>
           )}
 
-          <section className="recipe-source">
-            <div className="recipe-source__row">
-              <strong>来源出处</strong>
-              <span>
-                {recipe.source.author}
-                {recipe.source.handle ? ` (${recipe.source.handle})` : ""} · {recipe.source.platform}
-              </span>
-              {recipe.source.url ? (
-                <a className="recipe-source__link" href={recipe.source.url} target="_blank" rel="noreferrer">
-                  查看原帖 <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              ) : null}
-            </div>
-            {recipe.source.postExcerpt ? (
-              <blockquote className="recipe-source__excerpt">“{recipe.source.postExcerpt}”</blockquote>
-            ) : null}
-            <p className="recipe-source__note">{recipe.source.attributionNote}</p>
-          </section>
-
           <dl className="recipe-anatomy">
-            <div>
-              <dt>载体形态</dt>
-              <dd>{recipe.anatomy.carrier}</dd>
-            </div>
-            <div>
-              <dt>表面材质</dt>
-              <dd>{recipe.anatomy.surface}</dd>
-            </div>
-            <div>
-              <dt>触发与状态</dt>
-              <dd>{recipe.anatomy.trigger}</dd>
-            </div>
-            <div>
-              <dt>动效手法</dt>
-              <dd>{recipe.anatomy.motion}</dd>
-            </div>
+            <div><dt>载体形态</dt><dd>{recipe.anatomy.carrier}</dd></div>
+            <div><dt>表面材质</dt><dd>{recipe.anatomy.surface}</dd></div>
+            <div><dt>触发与状态</dt><dd>{recipe.anatomy.trigger}</dd></div>
+            <div><dt>动效手法</dt><dd>{recipe.anatomy.motion}</dd></div>
           </dl>
 
           {recipe.avoid?.length > 0 && (
             <div className="recipe-avoid">
-              <span>
-                <WarningCircle size={15} weight="bold" aria-hidden="true" />
-                不要这样做
-              </span>
-              <ul>
-                {recipe.avoid.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <span><WarningCircle size={15} weight="bold" aria-hidden="true" />不要这样做</span>
+              <ul>{recipe.avoid.map((item) => <li key={item}>{item}</li>)}</ul>
             </div>
           )}
 
@@ -576,10 +693,7 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
                 {recipe.rejectedPreviews.map((item) => (
                   <figure key={item.path} className="recipe-rejected__item">
                     {item.url ? <img src={item.url} alt={item.label} loading="lazy" /> : null}
-                    <figcaption>
-                      <strong>{item.label}</strong>
-                      <span>{item.reason}</span>
-                    </figcaption>
+                    <figcaption><strong>{item.label}</strong><span>{item.reason}</span></figcaption>
                   </figure>
                 ))}
               </div>
@@ -588,15 +702,10 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
 
           {linkedTerms.length > 0 && (
             <div className="recipe-terms">
-              <span className="recipe-terms__label">
-                <BookOpenText size={15} aria-hidden="true" />
-                涉及高频词：
-              </span>
+              <span className="recipe-terms__label"><BookOpenText size={15} aria-hidden="true" />涉及高频词：</span>
               <div className="recipe-terms__chips">
                 {linkedTerms.map((term) => (
-                  <a key={term.id} href={`#/glossary/${term.id}`} className="recipe-term-chip" onClick={onClose}>
-                    {term.term}
-                  </a>
+                  <a key={term.id} href={`#/glossary/${term.id}`} className="recipe-term-chip">{term.term}</a>
                 ))}
               </div>
             </div>
@@ -606,7 +715,7 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
             <div className="recipe-prompt-box__head">
               <div>
                 <strong>发给 AI 复刻这段效果</strong>
-                <small>包含四要素拆解、避坑约束与来源说明</small>
+                <small>四要素拆解 + 避坑约束 + 出处标注</small>
               </div>
               <PublicCopyButton
                 text={agentPrompt}
@@ -616,133 +725,195 @@ function RecipeDetailDrawer({ recipe, onClose, onNotify }) {
             </div>
             <pre className="recipe-prompt-box__code">{agentPrompt}</pre>
           </div>
-
-          <p className="recipe-local-tip">
-            本机动图框用法：直接把录屏/动图拖进画廊卡片框（支持 macOS <code>Cmd+Shift+5</code> 录出的 <code>.mov</code>、<code>.mp4</code>、<code>.webm</code>、<code>.gif</code>），或放进{" "}
-            <code>.local-cache/recipe-media/</code>，即在本机原汁原味无声循环播放（不会提交到公开仓库）。
-          </p>
         </div>
-      </aside>
-    </div>
+      </div>
+
+      {lightboxOpen && hasMedia && (
+        <div className="recipe-lightbox" role="dialog" aria-modal="true" aria-label={`${recipe.title} 大图预览`}>
+          <div className="recipe-lightbox__backdrop" onClick={() => setLightboxOpen(false)} aria-hidden="true" />
+          <div className="recipe-lightbox__panel">
+            <header className="recipe-lightbox__head">
+              <h2>{recipe.title}</h2>
+              <button type="button" className="cl-tool-icon" aria-label="关闭放大预览" onClick={() => setLightboxOpen(false)}>
+                <X size={18} weight="bold" aria-hidden="true" />
+              </button>
+            </header>
+            <div className="recipe-lightbox__stage">
+              {isVideo ? (
+                <LoopVideo src={media.url} playing={playing} title={recipe.title} className="recipe-lightbox__media" />
+              ) : (
+                <img src={media.url} alt={`${recipe.title} 放大预览`} className="recipe-lightbox__media" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }
 
 export function RecipeGallery({ recipeId = null, onNotify }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  const [drawerRecipeId, setDrawerRecipeId] = useState(recipeId);
-  const [lightboxState, setLightboxState] = useState(null);
-  const { mediaMap: localMediaMap, uploadMedia } = useLocalRecipeMedia();
+  const [section, setSection] = useState("all");
+  const [styleVariant, setStyleVariant] = useState("classic");
+  const [canvasTheme, setCanvasTheme] = useState("light");
+  const { mediaMap, uploadMedia } = useLocalRecipeMedia();
 
-  useEffect(() => {
-    if (recipeId) {
-      setQuery("");
-      setCategory("all");
-      setDrawerRecipeId(recipeId);
-      window.requestAnimationFrame(() => {
-        document.getElementById(`recipe-${recipeId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-      });
-    } else {
-      setDrawerRecipeId(null);
-    }
-  }, [recipeId]);
+  const detailAffect = useMemo(() => (recipeId ? getAffectComponentById(recipeId) : null), [recipeId]);
+  const detailRecipe = useMemo(() => (recipeId ? recipes.find((item) => item.id === recipeId) ?? null : null), [recipeId]);
 
-  const categories = useMemo(() => {
-    const counts = new Map();
-    for (const item of recipes) {
-      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
-    }
-    return [
-      { id: "all", label: "全部方案", count: recipes.length },
-      ...[...counts.entries()].map(([id, count]) => ({
-        id,
-        label: recipeCategoryLabels[id] ?? id,
-        count
-      }))
-    ];
-  }, []);
+  const normalized = query.trim().toLowerCase();
 
-  const visibleRecipes = useMemo(
-    () => filterRecipes(recipes, { query, category }),
-    [query, category]
-  );
+  const visibleAffect = useMemo(() => {
+    if (section === "references") return [];
+    return affectComponents.filter((item) => {
+      if (section !== "all" && item.category !== section) return false;
+      if (!normalized) return true;
+      return [item.id, item.title, item.zhTitle, item.summary, ...(item.tags ?? [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(normalized);
+    });
+  }, [section, normalized]);
 
-  const activeDrawerRecipe = useMemo(
-    () => (drawerRecipeId ? recipes.find((item) => item.id === drawerRecipeId) ?? null : null),
-    [drawerRecipeId]
-  );
+  const visibleReferences = useMemo(() => {
+    if (section !== "all" && section !== "references") return [];
+    return filterRecipes(recipes, { query, category: "all" });
+  }, [section, query]);
 
-  const closeDrawer = () => {
-    setDrawerRecipeId(null);
-    if (recipeId) {
-      window.history.replaceState(null, "", "#/recipes");
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-    }
-  };
+  if (detailAffect) {
+    return (
+      <AffectComponentDetail
+        item={detailAffect}
+        initialStyle={styleVariant}
+        initialTheme={canvasTheme}
+        onNotify={onNotify}
+      />
+    );
+  }
+
+  if (detailRecipe) {
+    return (
+      <ReferenceDetail
+        recipe={detailRecipe}
+        localMedia={mediaMap[detailRecipe.id] ?? null}
+        onUploadMedia={uploadMedia}
+        onNotify={onNotify}
+      />
+    );
+  }
+
+  const totalCount = affectComponents.length + recipes.length;
+  const visibleTotal = visibleAffect.length + visibleReferences.length;
+
+  const tabs = [
+    { id: "all", label: "全部", count: totalCount },
+    { id: "agent", label: "AI Agent", count: affectComponents.filter((i) => i.category === "agent").length },
+    { id: "illustrations", label: "动态插画", count: affectComponents.filter((i) => i.category === "illustrations").length },
+    { id: "motion", label: "动效原语", count: affectComponents.filter((i) => i.category === "motion").length },
+    { id: "controls", label: "交互控件", count: affectComponents.filter((i) => i.category === "controls").length },
+    { id: "references", label: "灵感参考", count: recipes.length }
+  ];
 
   return (
-    <main className="public-page public-container recipes-page">
+    <main className="public-page public-container cl-page">
       <PublicPageHeading
         id="recipes-title"
         title="交互与视觉方案库"
-        description="统一 16:10 动图画框墙——直接在站内循环浏览原汁原味的动效，支持双击/全屏放大、拖拽导入新动图，一键复制四要素 AI 描述。"
+        description="精选可直接复制的单文件零依赖开源组件（affectUI · MIT）与高质感交互灵感，点开即得 1:1 交互预览与完整源码。"
       />
 
-      <div className="recipes-toolbar">
-        <div className="recipes-pills" role="group" aria-label="按分类筛选方案">
-          {categories.map((item) => (
+      <div className="cl-toolbar">
+        <div className="cl-pills" role="group" aria-label="按分类筛选组件与方案">
+          {tabs.map((tab) => (
             <button
-              key={item.id}
+              key={tab.id}
               type="button"
-              className="recipes-pill"
-              aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
+              className="cl-pill"
+              aria-pressed={section === tab.id}
+              onClick={() => setSection(tab.id)}
             >
-              <span>{item.label}</span>
-              <small>{item.count}</small>
+              <span>{tab.label}</span>
+              <small>{tab.count}</small>
             </button>
           ))}
         </div>
 
-        <label className="catalog-search recipes-search">
-          <MagnifyingGlass size={20} aria-hidden="true" />
-          <input
-            aria-label="搜索交互方案"
-            placeholder="搜关键词、作者、动效手法…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query ? (
-            <button type="button" aria-label="清除方案搜索" onClick={() => setQuery("")}>
-              <X size={16} aria-hidden="true" />
+        <div className="cl-toolbar__right">
+          <div className="cl-mini-seg" role="group" aria-label="切换默认组件风格">
+            <button type="button" aria-pressed={styleVariant === "classic"} onClick={() => setStyleVariant("classic")}>
+              Classic
             </button>
-          ) : null}
-        </label>
+            <button type="button" aria-pressed={styleVariant === "clean"} onClick={() => setStyleVariant("clean")}>
+              Clean
+            </button>
+          </div>
+
+          <div className="cl-mini-seg" role="group" aria-label="切换画廊预览明暗主题">
+            <button
+              type="button"
+              aria-label="浅色预览"
+              aria-pressed={canvasTheme === "light"}
+              onClick={() => setCanvasTheme("light")}
+            >
+              <Sun size={14} weight="bold" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="深色预览"
+              aria-pressed={canvasTheme === "dark"}
+              onClick={() => setCanvasTheme("dark")}
+            >
+              <Moon size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+
+          <label className="catalog-search cl-search">
+            <MagnifyingGlass size={18} aria-hidden="true" />
+            <input
+              aria-label="搜索组件或交互方案"
+              placeholder="搜索组件、动效或灵感…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query ? (
+              <button type="button" aria-label="清除方案搜索" onClick={() => setQuery("")}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+          </label>
+        </div>
       </div>
 
-      {visibleRecipes.length > 0 ? (
-        <div className="recipes-wall">
-          {visibleRecipes.map((recipe) => (
-            <RecipeTile
+      {visibleTotal > 0 ? (
+        <div className="cl-grid">
+          {visibleAffect.map((item) => (
+            <AffectCard
+              key={item.id}
+              item={item}
+              styleVariant={styleVariant}
+              canvasTheme={canvasTheme}
+              onNotify={onNotify}
+            />
+          ))}
+          {visibleReferences.map((recipe) => (
+            <ReferenceCard
               key={recipe.id}
               recipe={recipe}
-              localMedia={localMediaMap[recipe.id] ?? null}
-              onUploadMedia={uploadMedia}
-              onOpenDetail={setDrawerRecipeId}
-              onOpenLightbox={setLightboxState}
+              localMedia={mediaMap[recipe.id] ?? null}
               onNotify={onNotify}
             />
           ))}
         </div>
       ) : (
         <div className="catalog-empty">
-          <h2>没有找到匹配的方案</h2>
-          <p>试试搜索“弹簧”“日历”“模糊”“Bento”或切换分类。</p>
+          <h2>没有找到匹配的组件或方案</h2>
+          <p>试试搜索“Tool”“Orbit”“OTP”“线圈”“模糊”或切换分类。</p>
           <button
             type="button"
             onClick={() => {
               setQuery("");
-              setCategory("all");
+              setSection("all");
             }}
           >
             重置筛选
@@ -752,20 +923,12 @@ export function RecipeGallery({ recipeId = null, onNotify }) {
 
       <footer className="catalog-footer">
         <p>
-          本机动图支持直接拖拽到卡片框上导入，自动保存在 <code>.local-cache/recipe-media/</code>（仅本机循环预览，不推送至公开 Git 仓库）。
+          开源组件源自 <a href="https://github.com/flohoeller/affectui" target="_blank" rel="noreferrer">affectUI</a>（MIT License，源码存于 <code>libraries/affectui/</code>）；点任意卡片进入 1:1 交互预览与单文件源码页。
         </p>
         <a href="#/glossary">
-          用表达词典拼装 UI 需求 <ArrowUpRight size={16} aria-hidden="true" />
+          去表达词典拼装 UI 需求 <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </footer>
-
-      <RecipeDetailDrawer recipe={activeDrawerRecipe} onClose={closeDrawer} onNotify={onNotify} />
-      <RecipeLightbox
-        state={lightboxState}
-        onClose={() => setLightboxState(null)}
-        onOpenDetail={setDrawerRecipeId}
-        onNotify={onNotify}
-      />
     </main>
   );
 }

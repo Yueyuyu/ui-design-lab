@@ -3,10 +3,19 @@
 本目录收录**值得长期复用的局部微交互、动效手感、组件模式与专项视觉风格**，与 `systems/` 中的完整设计系统分层互补：
 
 - **L1 完整设计语言（`systems/*`）**：决定整个产品基调的完整套系（Token、七态组件、文档与组件包）。
-- **L2 交互与视觉方案库（`design-recipes/*` → `#/recipes`）**：统一 `16:10` 画框，优先用本机无声循环动图（`.mp4` / `.webm` / `.gif`）或官方体验链接展示原汁原味效果，拒绝低配山寨手搓，并附带完整四要素拆解、避坑清单与一键可复制 AI 描述。
+- **L2 交互与视觉方案库（`libraries/affectui/*` + `design-recipes/*` → `#/recipes`）**：采用三列无顶栏的极简 `16:10` 卡片画廊；上半部统一收录 28 个 MIT 开源零依赖单文件 React 组件（AI Agent / 动态插画 / 动效原语 / 交互控件，支持 `Classic` / `Clean` 双风格与浅/深色画布预览，点开 `#/recipes/<id>` 进入 1:1 实时交互预览与单文件源码页），其余条目收录精选视觉与交互灵感（支持本机 `.local-cache/recipe-media/` 无声循环动图框、官方体验入口与四要素拆解）。
 - **L3 高频 UI 表达词典（`src/glossary/terms.json` → `#/glossary`）**：用大白话反查专业 UI 词与常见产品设计语言，勾选后自动拼装需求提示词。
 
-## 已收录方案目录
+## 已内置零依赖单文件开源组件（`libraries/affectui/`）
+
+| 分类 | 数量 | 代表组件 | 许可与来源 |
+| --- | --- | --- | --- |
+| AI Agent | 7（含双风格） | `ThinkingLoader`、`ToolCallCard`、`DecisionInbox`、`SmartRecommendation`、`ProgressTracker`、`ChangeSummary`、`NotificationStack` | [affectUI](https://github.com/flohoeller/affectui) · MIT（见 [`libraries/affectui/LICENSE`](../libraries/affectui/LICENSE)） |
+| 动态插画 | 7 | `ModelOrbit`、`CoverFlow`、`LayerStack`、`IntegrationBeam`、`ModelWheel`、`EnrichmentOrbit`、`GhostedChat` | 同上 |
+| 动效原语 | 4 | `NumberTicker`、`TextReveal`、`ShimmerLoader`、`GridBackground` | 同上 |
+| 交互控件 | 10（含双风格） | `SegmentedControl`、`Button`、`OtpInput`、`Rating`、`ReactionBar`、`DatePicker`、`ColorPicker`、`TagInput`、`Switch`、`CodeBlock` | 同上 |
+
+## 已收录灵感参考方案目录
 
 | 方案 ID | 名称 | 资源状态 | 来源出处 | 入口 |
 | --- | --- | --- | --- | --- |

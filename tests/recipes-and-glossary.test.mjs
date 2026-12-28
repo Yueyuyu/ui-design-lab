@@ -116,3 +116,25 @@ test("表达词典支持大白话检索、词袋拼装与方案库双向无死�
   assert.match(composed, /物理弹簧动效/);
   assert.match(composed, /高斯模糊交叉淡入/);
 });
+
+test("收录的 28 个 affectUI MIT 单文件组件及 17 个 Clean 变体与许可证文件均完整存在", async () => {
+  const affectRoot = resolve(root, "libraries/affectui");
+  const licenseText = await readFile(resolve(affectRoot, "LICENSE"), "utf8");
+  assert.match(licenseText, /MIT License/);
+  assert.match(licenseText, /Florian Höller/);
+
+  const catalogSource = await readFile(resolve(root, "src/gallery/affectui-catalog.jsx"), "utf8");
+  const classicPaths = [...catalogSource.matchAll(/classicPath:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const cleanPaths = [...catalogSource.matchAll(/cleanPath:\s*"([^"]+)"/g)].map((m) => m[1]);
+
+  assert.equal(classicPaths.length, 28, "预期收录 28 个经典单文件组件");
+  assert.equal(cleanPaths.length, 17, "预期收录 17 个 Clean 风格变体组件");
+
+  for (const rel of [...classicPaths, ...cleanPaths]) {
+    const abs = resolve(affectRoot, rel);
+    assert.ok(await exists(abs), `缺少单文件组件：libraries/affectui/${rel}`);
+    const content = await readFile(abs, "utf8");
+    assert.ok(content.length > 200, `组件文件过短或为空：libraries/affectui/${rel}`);
+    assert.match(content, /export\s+(function|const|class)/, `组件缺少有效导出：libraries/affectui/${rel}`);
+  }
+});

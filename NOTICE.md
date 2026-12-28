@@ -33,6 +33,13 @@
 | `apple-bento-widgets` | Harshit (`@oiharshit`) · https://x.com/oiharshit/status/2135232713632395650 | 原帖为演示视频，作者关联项目为商业早鸟产品；本库仅做视觉语言拆解与出处索引 |
 | `spiral-subscription-calendar` | Maksym Kunytsia (`@marten_maxxx`) · https://x.com/marten_maxxx/status/2135395547121176906 | 原帖为作者独立 iPhone 应用 Rema 演示视频；尊重原创不照搬应用设计，仅作轻拟物交互手法学习记录 |
 
+## 单文件开源组件库（libraries/affectui）
+
+2026-12-28 收录来自上游开源项目 **affectUI**（https://github.com/flohoeller/affectui ）的 28 个零依赖单文件 React 组件（其中 17 个基础/AI Agent 组件同时包含 `Classic` 与 `-clean.tsx` 双风格变体，共 45 个 `.tsx` 文件），集中存放在 `libraries/affectui/` 并在 Gallery `#/recipes` 中提供实时预览与单文件源码复制。
+
+- 版权与许可证：`Copyright (c) 2026 Florian Höller (adfects)`，遵循上游 MIT License，完整许可证原文原样保留在 `libraries/affectui/LICENSE`。
+- 使用与分发边界：`libraries/affectui/` 仅用于 Gallery 实时展示、单文件拷贝复用及 AI 复用参考，不随 `systems/*` 套系 npm 消费包打包分发；复用上游组件源码时请按 MIT License 保留原版权与许可声明。
+
 ## 依赖和字体
 
 - React / React DOM、Vite、Phosphor React 图标等依赖遵循各自随包附带的许可证。项目许可证不替代依赖许可证。
