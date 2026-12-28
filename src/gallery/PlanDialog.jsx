@@ -8,7 +8,7 @@ import { getAffectComponentById } from "./affectui-catalog.jsx";
 import { kits } from "./kits.js";
 import { copyText } from "./copyText.js";
 import { downloadText } from "./workbench/demo-data.js";
-import { useDesignDraft } from "./DesignDraft.jsx";
+import { useDesignDraft } from "./draft-context.js";
 import { buildPlanInstruction, describeEffect, emptyPlan } from "./design-plan.js";
 
 function PlanSection({ title, href, action, close, children }) {

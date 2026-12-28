@@ -1,5 +1,6 @@
 import { useDirectory } from "./useDirectory.js";
-import { emptyWords, useDesignDraft } from "./DesignDraft.jsx";
+import { emptyWords } from "./design-plan.js";
+import { useDesignDraft } from "./draft-context.js";
 import { useEffect, useMemo } from "react";
 import {
   ArrowUpRight,

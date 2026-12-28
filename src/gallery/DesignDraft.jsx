@@ -1,4 +1,5 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useState } from "react";
+import { DraftContext, useDesignDraft } from "./draft-context.js";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BookmarkSimple, Check, Plus, Stack } from "@phosphor-icons/react";
 import { designLanguages, glossaryTerms } from "../registry/glossary.js";
 import { getSuiteById, suites } from "../registry/suites.js";
@@ -7,10 +8,8 @@ import { emptyPlan, normalizePlan } from "./design-plan.js";
 import { LoadBoundary } from "./LoadBoundary.jsx";
 import "./design-plan.css";
 
-export { emptyWords } from "./design-plan.js";
 const PlanDialog = lazy(() => import("./PlanDialog.jsx"));
 const storageKey = "ui-lab.design-draft.v1";
-const DraftContext = createContext(null);
 const registry = { suites, kits, terms: glossaryTerms, languages: designLanguages };
 
 function readDraft() {
@@ -58,8 +57,6 @@ export function DesignDraftProvider({ children }) {
     </Suspense></LoadBoundary>}
   </DraftContext.Provider>;
 }
-
-export const useDesignDraft = () => useContext(DraftContext);
 
 export function PlanButton() {
   const { show, count, saved } = useDesignDraft();
