@@ -33,7 +33,7 @@ test("按场景约束可选套系，草稿深链无法生成其他套系指令",
   await expect(page.getByRole("button", {name:"复制接入指令"})).toHaveCount(0);
 });
 
-test("从词典查看案例后返回保留目标、词袋和筛选，缩略图不拦截 Tab", async ({page}) => {
+test("从词典查看案例后返回保留目标、词袋和筛选，缩略图不拦截 Tab", async ({page, browserName}) => {
   await page.goto("/#/glossary");
   const goal = page.getByRole("textbox", {name:/一句话/});
   await goal.fill("个人记账应用");
@@ -47,7 +47,9 @@ test("从词典查看案例后返回保留目标、词袋和筛选，缩略图�
   await expect(page.getByRole("button", {name:"已加入", exact:true})).toBeVisible();
   await page.getByRole("link", {name:"交互方案", exact:true}).click();
   const card = page.locator('[data-recipe-id="travel-language-switcher"]');
-  await card.locator(".cl-card__stage").press("Tab");
+  // macOS WebKit 默认跳过原生按钮，Option+Tab 才会遍历全部控件。
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await card.locator(".cl-card__stage").press(tab);
   await expect(card.locator(".cl-card__meta")).toBeFocused();
 });
 
